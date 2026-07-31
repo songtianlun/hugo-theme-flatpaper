@@ -1,0 +1,16 @@
+{{- /*
+  The seven accent-color swatch buttons.
+
+  The header palette menu and the mobile drawer show the same set but expose it
+  differently to assistive tech: the header is a radio-style menu, the drawer a
+  plain toggle group.
+
+  Params: role ("menu" or "group")
+*/ -}}
+{{- $isMenu := eq (.role | default "menu") "menu" -}}
+{{- range slice "orange" "purple" "sakura" "blue" "pink" "green" "black" }}
+  {{- $label := partial "flatpaper/t" (slice (printf "colors.%s" .)) }}
+  <button type="button" class="accent-option"{{ if $isMenu }} role="menuitemradio" aria-checked="false"{{ else }} aria-pressed="false"{{ end }} aria-label="{{ $label }}" data-accent-option="{{ . }}">
+    <span class="accent-swatch accent-swatch--{{ . }}" aria-hidden="true"></span>
+  </button>
+{{- end }}

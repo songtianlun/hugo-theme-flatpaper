@@ -1,0 +1,10 @@
+{{- /*
+  The <figure> for a standalone page's hero image.
+
+  Params: topImg (dict from page-top-img), label
+*/ -}}
+{{- with .topImg.src }}
+<figure class="article-top-img article-top-img--page"{{ with $.label }} aria-label="{{ . }}"{{ end }}>
+  <img src="{{ . }}" alt="" loading="eager" fetchpriority="high" referrerpolicy="no-referrer" draggable="false">
+</figure>
+{{- end }}

@@ -1,0 +1,25 @@
+{{- /*
+  Translate a UI string.
+
+  Call with a slice: the key first, then any printf arguments the string needs.
+  Unknown keys return the key itself, which keeps a missing translation visible
+  instead of blanking the UI.
+
+      {{ partial "flatpaper/t" (slice "common.posts") }}
+      {{ partial "flatpaper/t" (slice "taxonomy.category_count" .Count) }}
+
+  Returns: string
+*/ -}}
+{{- $args := . -}}
+{{- if not (reflect.IsSlice $args) -}}
+  {{- $args = slice $args -}}
+{{- end -}}
+{{- $key := index $args 0 -}}
+{{- $strings := partialCached "flatpaper/i18n-data" site site.Language.Lang -}}
+{{- $out := index $strings $key | default $key -}}
+{{- if eq (len $args) 2 -}}
+  {{- $out = printf $out (index $args 1) -}}
+{{- else if ge (len $args) 3 -}}
+  {{- $out = printf $out (index $args 1) (index $args 2) -}}
+{{- end -}}
+{{- return $out -}}

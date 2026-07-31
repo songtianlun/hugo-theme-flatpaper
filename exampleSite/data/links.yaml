@@ -1,0 +1,18 @@
+- class_name: 友情链接
+  class_desc: 一些有趣的博客
+  link_list:
+    - name: FlatPaper Demo
+      link: https://flatpaper.nep.me/
+      avatar: https://flatpaper.nep.me/images/favicon.png
+      descr: 主题演示站
+      rss: https://flatpaper.nep.me/atom.xml
+    - name: Homulilly
+      link: https://homulilly.com/
+      descr: 主题作者的博客
+      rss: https://homulilly.com/atom.xml
+
+- class_name: 工具
+  link_list:
+    - name: Hugo
+      link: https://gohugo.io/
+      descr: 世界上最快的静态站点生成器

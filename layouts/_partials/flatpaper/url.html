@@ -1,0 +1,22 @@
+{{- /*
+  Resolve a configured path into a final, sanitized URL.
+
+  Absolute URLs, protocol-relative URLs, `mailto:` and in-page anchors are kept
+  as written; everything else is treated as site-relative and run through
+  relURL so the theme works when the site is served from a subdirectory. The
+  result always passes through flatpaper/safe-url.
+
+  Params: url, kind ("href" — the default — or "image")
+  Returns: string
+*/ -}}
+{{- $raw := trim (printf "%v" (.url | default "")) " \t\n\r" -}}
+{{- $kind := .kind | default "href" -}}
+{{- $out := "" -}}
+{{- if $raw -}}
+  {{- if or (hasPrefix $raw "#") (hasPrefix $raw "//") (findRE `^[a-zA-Z][a-zA-Z0-9+.\-]*:` $raw 1) -}}
+    {{- $out = $raw -}}
+  {{- else -}}
+    {{- $out = relURL $raw -}}
+  {{- end -}}
+{{- end -}}
+{{- return (partial "flatpaper/safe-url" (dict "url" $out "kind" $kind)) -}}

@@ -1,0 +1,317 @@
+# FlatPaper — Hugo theme defaults.
+#
+# Every key below is a default. Copy the ones you want into your own site
+# config; anything you leave out keeps the value defined here.
+#
+# Site-level keys FlatPaper reads from Hugo itself:
+#   title, languageCode, menus (menu.main), taxonomies, params.author
+#
+# Hugo merges a theme's `params` and `menus` into the site config, but not
+# `markup`; FlatPaper needs no markup settings of its own, since its code
+# render hook passes the highlighting options it needs.
+#
+# Theme metadata (used by the Hugo Themes site) -------------------------------
+name = "FlatPaper"
+license = "MIT"
+licenselink = "https://github.com/songtianlun/hugo-theme-flatpaper/blob/main/LICENSE"
+description = "A soft-paper, flat-illustration blog theme for personal writing."
+homepage = "https://github.com/songtianlun/hugo-theme-flatpaper"
+demosite = "https://flatpaper.nep.me/"
+tags = ["blog", "paper", "personal", "dark mode", "responsive", "multilingual"]
+features = ["dark mode", "search", "toc", "comments", "i18n", "taxonomies"]
+min_version = "0.146.0"
+
+[[authors]]
+  name = "Homulilly"
+  homepage = "https://homulilly.com/"
+
+# --- Theme parameters --------------------------------------------------------
+# Scalars first: in TOML every key after a [params.xxx] header belongs to that
+# sub-table, so the flat settings have to come before any of them.
+[params]
+
+# Favicon. Set to "" to emit no <link rel="icon"> and let the browser fall back
+# to /favicon.ico at the site root.
+favicon = "/images/favicon.png"
+
+# Accent color: orange | purple | sakura | blue | pink | green | black
+color = "green"
+
+# Home post-card summary length, in characters.
+excerpt_length = 96
+
+# Sidebar random-posts widget; 0 hides it.
+random_posts = 5
+# Candidate pool the random picker draws from; 0 = every post.
+random_posts_pool = 100
+
+# "Related posts" count at the foot of an article; 0 disables the section.
+related_posts = 4
+
+# Home carousel. Pin up to 4 posts by slug, path or title.
+featured = []
+# Autoplay interval in ms; 0 turns autoplay off.
+featured_autoplay = 5000
+# Zig-zag cut on the left edge of the featured image.
+featured_image_zigzag = true
+
+# Comment system: twikoo | artalk. Empty disables comments.
+# Rendered on posts and standalone pages; opt a single page out with
+# `comments = false` in its front matter.
+comments = ""
+
+# Page background texture: default (paper grain) | grid | line | cross | dotted
+[params.background]
+  style = "default"
+
+# Icon button style: circle (1px dashed) | tape (scrapbook sticker)
+[params.buttons]
+  style = "circle"
+
+# Tag chip style: tape | pill
+[params.tags]
+  style = "tape"
+
+# Friend card style: default | tape
+[params.links]
+  style = "tape"
+
+# Master switch for the washi-tape decorations.
+[params.tape]
+  enable = true
+
+# Code block appearance: simple | dark | sand | light
+[params.code]
+  theme = "simple"
+
+# Callout appearance: flat | simple | modern | sticky | disabled
+# icons: show the round icon badge before the body / title.
+[params.note]
+  style = "sticky"
+  icons = true
+
+# Accent-colored <strong> inside article bodies.
+[params.article]
+  strong_accent = true
+
+# Latest-posts card under the TOC on article pages.
+[params.latest_posts]
+  enable = false
+  limit = 5
+
+# Article hero image mode:
+#   ""         disabled
+#   top_img    only the page's own `top_img` front matter
+#   fallback   `top_img`, else cover/thumbnail/image/banner/first body image
+[params.post_top_img]
+  mode = ""
+
+# Cap the client-side search index to the newest N posts. 0 = every post.
+[params.search]
+  limit = 0
+
+# Author card in the sidebar (and, when enabled, the home hero).
+[params.profile]
+  role = "日常记录"
+  bio = "介绍一下自己 — 一两句话，写写你想被别人记住的部分。"
+  # Avatar image under your site's static/ or assets/. Empty = CSS-drawn avatar.
+  avatar = ""
+  # square (default, as-is) | circle (circular mask)
+  avatar_shape = "square"
+
+  # Post / category / tag counters. Omit a key to hide it, set it to true to
+  # show it without a link, or give a URL to make it a link.
+  [params.profile.site_info]
+    # posts = "/archives/"
+    # categories = "/categories/"
+    # tags = "/tags/"
+
+  # Social links. Three ways to write an entry:
+  #   1. Key -> URL. The icon is matched from the key name.
+  #        GitHub = "https://github.com/yourname"
+  #   2. Key -> table, to pick a specific built-in icon.
+  #        [params.profile.social.Mastodon]
+  #          url = "https://mastodon.social/@yourname"
+  #          icon = "send"
+  #          tooltip = "Find me on Mastodon"
+  #   3. Key -> table with a raw `svg` body (24x24 viewBox, currentColor).
+  # A table is sorted by key; use an array of tables to control the order.
+  # Icon names resolve against Lucide first, then Font Awesome Free 6. Prefix
+  # explicitly with fa-solid: / fa-regular: / fa-brands: when you need to.
+  [params.profile.social]
+    # GitHub = "https://github.com/yourname"
+    # Email = "mailto:you@example.com"
+
+  # Adds an RSS icon next to the socials.
+  [params.profile.rss]
+    enable = true
+    path = "/index.xml"
+
+# Welcome card, shown in the home sidebar.
+[params.welcome]
+  label = "今日份记录"
+  title = "把日子，慢慢写下来"
+  text = "生活不是每天都精彩，但总有值得收藏的片段。"
+  cta_text = "开始阅读"
+  cta_link = "/archives/"
+  # Custom cover image; empty = the CSS-drawn mountain scene.
+  image = ""
+
+# Full-screen home opener. Disabled by default; renders on page 1 of the home
+# page only. Falls back to the profile avatar / bio / socials when unset.
+[params.home_hero]
+  enable = false
+  # title = "我的手账"
+  # subtitle = "今日份记录"
+  # bio = "写给路过此处的你。"
+  # avatar = "/images/avatar.jpg"
+  # avatar_shape = "circle"
+
+  # Background image. Empty = the built-in scrapbook paper. Give a list to pick
+  # one at random on each load.
+  # image = "/images/hero.jpg"
+  # image = ["/images/hero-1.jpg", "/images/hero-2.jpg"]
+
+  # Keep the background image on narrow screens.
+  mobile_image = true
+
+  # Dark overlay opacity over the image, [top, bottom], each 0-1.
+  # image_overlay = [0.2, 0.2]
+
+  # Sticker button at the bottom of the hero.
+  # cta_text = "开始阅读"
+  # cta_link = "#flatpaper-home-content"
+  # Sticker background: "01".."09", "random", or an image path.
+  # cta_background = "01"
+
+  # Quick links in the hero. Replaces the default squiggle divider.
+  # [[params.home_hero.hero_links]]
+  #   name = "归档"
+  #   link = "/archives/"
+
+  [params.home_hero.stickers]
+    enable = true
+    draggable = true
+    # note_text = "今日"
+    # Up to 5 custom image stickers. `link` is optional.
+    # [[params.home_hero.stickers.items]]
+    #   image = "/images/stickers/memo.png"
+    #   alt = "手账贴纸"
+    #   size = 96
+
+# Extra buttons in the article footer bar, next to comment / share. Hovering or
+# clicking one pops a bubble with an image — typically a payment QR code.
+#   type   only `image` is supported today
+#   name   button label (defaults to the "reward" translation)
+#   icon   gift (default) | alipay | weixin | paypal | heart | any icon name
+#   align  left (with "comments") | right (with "share", default)
+#   image  image path or absolute URL
+#   title  optional bubble heading; defaults to `name`
+[params.reactions]
+  # [[params.reactions.custom]]
+  #   type = "image"
+  #   name = "赞赏"
+  #   icon = "weixin"
+  #   align = "right"
+  #   image = "/images/reward-weixin.jpg"
+  #   title = "微信赞赏"
+
+# Brandmark dropdown next to the site title (and a card in the mobile drawer).
+[params.nav]
+  enable = false
+  # [[params.nav.menu]]
+  #   title = "Live DEMO"
+  #   [[params.nav.menu.item]]
+  #     name = "FlatPaper Demo"
+  #     link = "https://flatpaper.nep.me/"
+  #     icon = "leaf"
+
+# Footer.
+#   left    supports HTML; {year}, {name} and {theme} are substituted
+#   powered theme credit; set enable = false to drop it
+#   links   one row, or a list of rows, joined by " · "
+[params.footer]
+  left = "© {year} By {name}"
+  [params.footer.powered]
+    enable = true
+    prefix = "Powered by Theme"
+    name = "FlatPaper"
+    link = "https://github.com/songtianlun/hugo-theme-flatpaper"
+  # [[params.footer.links]]
+  #   [[params.footer.links.items]]
+  #     name = "服务条款"
+  #     link = "/terms/"
+
+# Friend-Circle-Lite export. Reads data/links.yaml and writes /friend.json with
+# every friend that has a non-empty `rss`, ready for FCL's spider_settings.json_url.
+[params.fcl]
+  [params.fcl.friend_json]
+    enable = true
+
+[params.twikoo]
+  envId = ""                # e.g. https://twikoo.example.com
+  # cdn = ""                # override the default jsDelivr bundle
+
+[params.artalk]
+  server = ""               # e.g. https://artalk.example.com
+  site = ""                 # must match the site registered in Artalk
+  # cdn_css = ""
+  # cdn_js = ""
+
+# Fancybox lightbox for images in article and page bodies. Images already
+# wrapped in an <a>, and those with class="no-zoom", are left alone.
+[params.fancybox]
+  enable = true
+  # cdn_css = ""
+  # cdn_js = ""
+
+# Umami analytics (https://umami.is).
+#   host        domain only, no scheme and no path
+#   website_id  the UUID from your Umami dashboard
+#   domains     optional allowlist, so localhost / preview domains don't report
+[params.umami]
+  enable = false
+  host = ""
+  website_id = ""
+  # domains = "example.com,www.example.com"
+
+# Google Analytics 4 (gtag.js). measurement_id looks like G-12345678.
+[params.google_analytics]
+  enable = false
+  measurement_id = ""
+
+# Google AdSense.
+#   client   publisher ID, ca-pub-1234567890123456
+#   account  verification meta; defaults to `client`, set false to drop it
+# Monetization still needs an ads.txt at your site root; the theme won't emit one.
+[params.adsense]
+  enable = false
+  client = ""
+  account = false
+  # Ad units. Leave a slot empty to skip it. Each value is either the ad slot
+  # ID, or a table { slot, format, layout, layout_key, responsive }.
+  #   post_top     between the article header and the body
+  #   post_bottom  after the body, before prev/next
+  #   sidebar      foot of the right sidebar
+  [params.adsense.slots]
+    post_top = ""
+    post_bottom = ""
+    sidebar = ""
+
+# Google Fonts. `cdn` can point at a mirror, e.g. https://fonts.loli.net.
+[params.google_fonts]
+  enable = false
+  cdn = "https://fonts.googleapis.com"
+  # Optional cut-down font for a fixed character set; emitted before `fonts`.
+  # text_font = "Noto Sans JP:wght@400;700"
+  # text = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789"
+  # The first entry is preferred for body text. Google Fonts weight syntax
+  # works too, e.g. "Noto Sans SC:wght@400;700".
+  fonts = []
+  # Monospace family, configured separately.
+  mono = []
+
+# Raw HTML injection. `head` entries land before </head>, `bottom` before </body>.
+[params.inject]
+  head = []
+  bottom = []

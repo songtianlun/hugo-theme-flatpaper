@@ -1,0 +1,71 @@
+{{- /*
+  Code blocks, rendered into the markup FlatPaper's stylesheet and main.js
+  expect:
+
+      <figure class="highlight <lang>">
+        <table><tr>
+          <td class="gutter"><pre><span class="line">1</span><br>…</pre></td>
+          <td class="code"><pre><span class="line">…</span><br>…</pre></td>
+        </tr></table>
+      </figure>
+
+  Two translations happen here. Chroma's per-line wrappers become the flat
+  `<span class="line">` + `<br>` pairs the gutter interactions in main.js pair
+  up one-to-one, and Chroma's short token classes are renamed to the
+  highlight.js-style names the four code themes style. Doing the rename here
+  rather than in CSS keeps every theme file able to name a token once.
+
+  Highlight options are passed explicitly so the theme renders correctly
+  whatever `markup.highlight` a site sets — in particular it must have classes,
+  not inline styles.
+*/ -}}
+
+{{- /* Chroma class -> highlight.js generic name. Anything unmapped (operators,
+       punctuation, plain identifiers) stays unstyled and inherits the body
+       ink, which is what those tokens should look like. */ -}}
+{{- $tokens := dict
+  "c" "comment" "ch" "comment" "cm" "comment" "cp" "comment" "cpf" "comment" "cs" "comment" "c1" "comment"
+  "k" "keyword" "kc" "keyword" "kd" "keyword" "kn" "keyword" "kp" "keyword" "kr" "keyword"
+  "kt" "type" "ne" "type"
+  "s" "string" "sa" "string" "sb" "string" "sc" "string" "dl" "string" "sd" "string"
+  "s2" "string" "se" "string" "sh" "string" "si" "string" "sx" "string" "s1" "string" "ss" "string"
+  "sr" "regexp"
+  "m" "number" "mb" "number" "mf" "number" "mh" "number" "mi" "number" "mo" "number" "il" "number"
+  "na" "attr" "nl" "attr"
+  "nb" "built_in" "bp" "built_in"
+  "nc" "class"
+  "nf" "title" "fm" "title" "nn" "title" "gh" "title" "gu" "title"
+  "ni" "symbol"
+  "nt" "tag"
+  "nv" "variable" "vc" "variable" "vg" "variable" "vi" "variable" "vm" "variable"
+  "no" "literal"
+  "gd" "deletion" "gi" "addition"
+-}}
+
+{{- $lang := lower (trim (printf "%v" (.Type | default "")) " ") -}}
+{{- $langClass := replaceRE `[^a-z0-9+#-]` "" $lang -}}
+
+{{- $html := transform.Highlight .Inner $lang "noClasses=false,lineNos=false" -}}
+
+{{- /* Keep only what Chroma put inside <code>. */ -}}
+{{- $inner := replaceRE `(?s)^.*?<code[^>]*>` "" (printf "%v" $html) -}}
+{{- $inner = replaceRE `(?s)</code>.*$` "" $inner -}}
+
+{{- $gutter := "" -}}
+{{- $code := "" -}}
+{{- $chunks := split $inner `<span class="line"><span class="cl">` -}}
+{{- range $i, $chunk := $chunks -}}
+  {{- if gt $i 0 -}}
+    {{- $line := strings.TrimSuffix `</span></span>` $chunk -}}
+    {{- /* Chroma keeps each line's newline inside the line; the <br> below
+           replaces it, so drop it or every row renders twice as tall. */ -}}
+    {{- $line = replaceRE `\n((?:</span>)*)$` "$1" $line -}}
+    {{- range $from, $to := $tokens -}}
+      {{- $line = replace $line (printf `class="%s"` $from) (printf `class="%s"` $to) -}}
+    {{- end -}}
+    {{- $gutter = printf `%s<span class="line">%d</span><br>` $gutter $i -}}
+    {{- $code = printf `%s<span class="line">%s</span><br>` $code $line -}}
+  {{- end -}}
+{{- end -}}
+
+<figure class="highlight{{ with $langClass }} {{ . }}{{ end }}"><table><tr><td class="gutter"><pre>{{ $gutter | safeHTML }}</pre></td><td class="code"><pre>{{ $code | safeHTML }}</pre></td></tr></table></figure>

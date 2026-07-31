@@ -1,0 +1,35 @@
+{{- /*
+  Article hero image, governed by params.post_top_img.mode:
+
+    top_img    only the page's own `top_img` front matter
+    fallback   `top_img` first, then the regular cover resolution chain
+
+  `top_img = false` in front matter always wins and disables it for that post.
+
+  Returns: dict {src, raw, source, disabled}
+*/ -}}
+{{- $mode := lower (printf "%v" ((site.Params.post_top_img | default dict).mode | default "")) -}}
+{{- $result := dict "src" "" "raw" "" "source" "" "disabled" false -}}
+{{- if in (slice "top_img" "fallback") $mode -}}
+  {{- $topImg := .Params.top_img -}}
+  {{- $resolved := false -}}
+  {{- if or (eq $topImg false) (eq (lower (printf "%v" $topImg)) "false") -}}
+    {{- $result = dict "src" "" "raw" "" "source" "top_img" "disabled" true -}}
+    {{- $resolved = true -}}
+  {{- else if and (eq (printf "%T" $topImg) "string") (trim $topImg " ") -}}
+    {{- $src := partial "flatpaper/url" (dict "url" $topImg "kind" "image") -}}
+    {{- /* In fallback mode a rejected top_img keeps falling through to the
+           cover chain; in top_img mode there is nothing to fall back to. */ -}}
+    {{- if or $src (ne $mode "fallback") -}}
+      {{- $result = dict "src" $src "raw" $topImg "source" "top_img" "disabled" false -}}
+      {{- $resolved = true -}}
+    {{- end -}}
+  {{- end -}}
+  {{- if and (not $resolved) (eq $mode "fallback") -}}
+    {{- $cover := partial "flatpaper/cover" (dict "page" .) -}}
+    {{- $result = dict
+        "src" $cover.src "raw" $cover.raw
+        "source" (cond (ne $cover.src "") "cover" "") "disabled" false -}}
+  {{- end -}}
+{{- end -}}
+{{- return $result -}}

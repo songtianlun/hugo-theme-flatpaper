@@ -1,0 +1,27 @@
+{{- $page := .page -}}
+<article class="post-card" data-title="{{ $page.Title }}">
+  <a class="post-thumb-link" href="{{ $page.RelPermalink }}" aria-label="{{ $page.Title }}">
+    {{ partial "flatpaper/thumbnail" (dict "page" $page "index" .index) }}
+  </a>
+  <div class="post-card-copy">
+    <h3><a href="{{ $page.RelPermalink }}">{{ $page.Title }}</a></h3>
+    <p>{{ partial "flatpaper/summary" (dict "page" $page) }}</p>
+    {{- with $page.GetTerms "tags" }}
+    <div class="meta-line meta-line--tags">
+      <span class="meta-tags">
+        {{ partial "flatpaper/icon" "tag" }}
+        {{- range . }}<a class="meta-tag-link" href="{{ .RelPermalink }}">#{{ .Title }}</a>{{ end }}
+      </span>
+    </div>
+    {{- end }}
+    <div class="meta-line meta-line--tax">
+      <span class="meta-date">{{ partial "flatpaper/icon" "calendar" }}{{ $page.Date.Format "2006-01-02" }}</span>
+      {{- with $page.GetTerms "categories" }}
+      <span class="meta-cat">
+        {{ partial "flatpaper/icon" "folder" }}
+        <a class="meta-cat-link" href="{{ (index . 0).RelPermalink }}">{{ (index . 0).Title }}</a>
+      </span>
+      {{- end }}
+    </div>
+  </div>
+</article>

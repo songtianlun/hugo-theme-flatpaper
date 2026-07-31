@@ -1,0 +1,23 @@
+{{- /*
+  The site's blog posts, newest first.
+
+  Every template that needs "all posts" goes through here so the home list, the
+  search index, related posts and the sidebar widgets always agree on what
+  counts as a post.
+
+  By default that means every regular page inside a section, minus the
+  standalone page types the theme routes to their own layouts. Set
+  `params.mainSections` in your site config to name the post sections
+  explicitly instead.
+
+  Returns: page.Pages
+*/ -}}
+{{- $standalone := slice "page" "links" "link" "guestbook" "friends-feed" "archives" "404" -}}
+{{- $posts := "" -}}
+{{- with site.Params.mainSections -}}
+  {{- $posts = where site.RegularPages "Section" "in" . -}}
+{{- else -}}
+  {{- $posts = where site.RegularPages "Section" "!=" "" -}}
+{{- end -}}
+{{- $posts = where $posts "Type" "not in" $standalone -}}
+{{- return $posts.ByDate.Reverse -}}

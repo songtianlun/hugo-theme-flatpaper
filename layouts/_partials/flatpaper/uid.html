@@ -1,0 +1,9 @@
+{{- /*
+  A short id that is unique within a page and stable across builds — derived
+  from the shortcode's position rather than a counter or a random value, so
+  rebuilds don't churn the generated ids.
+
+  Params: a shortcode context
+  Returns: string
+*/ -}}
+{{- return (substr (sha256 (printf "%s#%v" .Page.RelPermalink .Position)) 0 8) -}}

@@ -1,0 +1,10 @@
+{{- /*
+  The article table of contents, h2-h3.
+
+  Returns: HTML string ("" when the article has no headings in range)
+*/ -}}
+{{- $html := "" -}}
+{{- with .Fragments -}}
+  {{- $html = partial "flatpaper/toc-list" (dict "headings" .Headings "min" 2 "max" 3) -}}
+{{- end -}}
+{{- return ($html | safeHTML) -}}

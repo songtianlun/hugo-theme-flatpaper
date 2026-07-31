@@ -1,0 +1,17 @@
+{{- /*
+  One panel inside {{< tabs >}}. Renders nothing on its own — it hands its name
+  and rendered body to the enclosing tabs shortcode through the page store.
+
+      {{< tab "npm" >}} ... {{< /tab >}}
+
+  Hugo renders nested shortcodes before their parent, so the panels are already
+  in the store by the time tabs reads them. The store key is derived from the
+  parent's position so two tab groups on one page never mix.
+*/ -}}
+{{- with .Parent -}}
+  {{- $name := strings.TrimSpace (printf "%v" ($.Get 0 | default ($.Get "name") | default "")) -}}
+  {{- $body := strings.TrimSpace ($.Inner | $.Page.RenderString (dict "display" "block")) -}}
+  {{- $key := printf "flatpaperTabs-%s" (partial "flatpaper/uid" .) -}}
+  {{- $tabs := $.Page.Store.Get $key | default slice -}}
+  {{- $.Page.Store.Set $key ($tabs | append (dict "name" $name "body" $body)) -}}
+{{- end -}}

@@ -1,0 +1,29 @@
+{{- /*
+  Sidebar random-posts card.
+
+  The server renders a small deterministic slice so the card is never empty;
+  main.js then reshuffles it from /flatpaper-random-posts.json, which keeps the
+  pool out of every page's HTML.
+*/ -}}
+{{- $limit := int (site.Params.random_posts | default 5) -}}
+{{- if gt $limit 0 -}}
+  {{- $pool := where (partial "flatpaper/posts" .) "RelPermalink" "!=" .RelPermalink -}}
+  {{- $poolLimit := int (site.Params.random_posts_pool | default 0) -}}
+  {{- if gt $poolLimit 0 }}{{ $pool = first $poolLimit $pool }}{{ end -}}
+  {{- $posts := first $limit $pool -}}
+  {{- if $posts }}
+<section class="side-card recent-card" data-random-posts-limit="{{ $limit }}" data-random-posts-url="{{ relURL "flatpaper-random-posts.json" }}" data-random-posts-current="{{ .RelPermalink }}">
+  <h2>{{ partial "flatpaper/icon" "shuffle" }}{{ partial "flatpaper/t" (slice "common.random_posts") }}</h2>
+  <ul class="recent-list js-random-posts">
+    {{- range $posts }}
+    <li>
+      <a class="recent-item" href="{{ .RelPermalink }}">
+        <strong>{{ .Title }}</strong>
+        <em>{{ .Date.Format "2006-01-02" }}</em>
+      </a>
+    </li>
+    {{- end }}
+  </ul>
+</section>
+  {{- end }}
+{{- end -}}

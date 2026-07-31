@@ -1,0 +1,68 @@
+{{- /*
+  Bundle the stylesheet.
+
+  The partials are plain CSS and deliberately order-dependent — mode variants
+  must win over components, media queries must come last — so they are
+  concatenated in a fixed order rather than globbed.
+
+  Returns: the <link> tag.
+*/ -}}
+{{- $order := slice
+  "_partials/var.css"
+  "_partials/base.css"
+
+  "_partials/_layout/header.css"
+  "_partials/_layout/tape.css"
+  "_partials/_layout/shell.css"
+  "_partials/_layout/footer.css"
+
+  "_partials/_global/section-head.css"
+  "_partials/_global/thumbnail.css"
+  "_partials/_global/pager.css"
+
+  "_partials/_components/welcome.css"
+  "_partials/_components/categories-sidebar.css"
+  "_partials/_components/toc.css"
+  "_partials/_components/home-hero.css"
+  "_partials/_components/featured-carousel.css"
+  "_partials/_components/featured-paper.css"
+  "_partials/_components/post-card.css"
+  "_partials/_components/profile.css"
+  "_partials/_components/tags.css"
+  "_partials/_components/random-posts.css"
+  "_partials/_components/reactions.css"
+  "_partials/_components/article-nav.css"
+  "_partials/_components/related-paper.css"
+  "_partials/_components/search.css"
+  "_partials/_components/note-blocks.css"
+  "_partials/_components/tabs-block.css"
+  "_partials/_components/friends.css"
+  "_partials/_components/friends-feed.css"
+  "_partials/_components/guestbook.css"
+  "_partials/_components/comments.css"
+  "_partials/_components/ad-slot.css"
+
+  "_partials/_components/buttons.css"
+
+  "_partials/_page/article.css"
+  "_partials/_page/not-found.css"
+  "_partials/_page/archive-taxonomy.css"
+
+  "_partials/_mode/code-dark.css"
+  "_partials/_mode/code-sand.css"
+  "_partials/_mode/code-light.css"
+  "_partials/_mode/code-simple.css"
+
+  "_partials/_layout/responsive.css"
+
+  "_partials/_global/compat.css"
+-}}
+{{- $sheets := slice -}}
+{{- range $order -}}
+  {{- $sheets = $sheets | append (resources.Get (path.Join "css" .)) -}}
+{{- end -}}
+{{- $css := $sheets | resources.Concat "css/flatpaper.css" -}}
+{{- if hugo.IsProduction -}}
+  {{- $css = $css | minify | fingerprint -}}
+{{- end -}}
+<link rel="stylesheet" href="{{ $css.RelPermalink }}"{{ with $css.Data.Integrity }} integrity="{{ . }}"{{ end }}>

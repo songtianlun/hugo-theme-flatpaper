@@ -1,0 +1,44 @@
+{{- /*
+  One AdSense ad unit, if the named slot is configured.
+
+  Params: name — the key under params.adsense.slots
+
+  The slot value is either the ad slot ID, or a table
+  { slot, format, layout, layout_key, responsive }. Every interpolated value is
+  restricted to the charset AdSense accepts, so a typo can't escape an attribute.
+*/ -}}
+{{- $ads := site.Params.adsense | default dict -}}
+{{- $name := .name -}}
+{{- $raw := index ($ads.slots | default dict) $name -}}
+{{- if and $ads.enable $ads.client $raw -}}
+  {{- $client := trim (printf "%v" $ads.client) " " -}}
+  {{- if findRE `^ca-pub-\d{10,20}$` $client 1 -}}
+    {{- $cfg := cond (reflect.IsMap $raw) $raw (dict "slot" $raw) -}}
+    {{- $slot := trim (printf "%v" ($cfg.slot | default "")) " " -}}
+    {{- if findRE `^\d{6,20}$` $slot 1 -}}
+      {{- $format := trim (printf "%v" ($cfg.format | default "auto")) " " -}}
+      {{- if not (findRE `^[a-zA-Z\-]+$` $format 1) }}{{ $format = "auto" }}{{ end -}}
+      {{- $layout := trim (printf "%v" ($cfg.layout | default "")) " " -}}
+      {{- if not (findRE `^[a-zA-Z0-9\-]+$` $layout 1) }}{{ $layout = "" }}{{ end -}}
+      {{- $layoutKey := trim (printf "%v" ($cfg.layout_key | default "")) " " -}}
+      {{- if not (findRE `^[A-Za-z0-9+/=_\-]+$` $layoutKey 1) }}{{ $layoutKey = "" }}{{ end -}}
+      {{- $responsive := cond (eq $cfg.responsive false) "false" "true" -}}
+      {{- $slotClass := lower (replaceRE `[^a-zA-Z0-9]+` "-" (printf "%v" $name)) }}
+<div class="ad-slot ad-slot--{{ $slotClass }}">
+  <ins class="adsbygoogle"
+       style="display:block"
+       data-ad-client="{{ $client }}"
+       data-ad-slot="{{ $slot }}"
+       data-ad-format="{{ $format }}"
+       {{- with $layout }}
+       data-ad-layout="{{ . }}"
+       {{- end }}
+       {{- with $layoutKey }}
+       data-ad-layout-key="{{ . }}"
+       {{- end }}
+       data-full-width-responsive="{{ $responsive }}"></ins>
+  <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
+</div>
+    {{- end -}}
+  {{- end -}}
+{{- end -}}

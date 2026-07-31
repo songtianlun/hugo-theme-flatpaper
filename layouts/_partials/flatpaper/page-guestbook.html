@@ -1,0 +1,78 @@
+{{- /*
+  Guestbook wall (`type = "guestbook"`).
+
+  The wall re-renders this page's own comments as paper cards; the regular
+  comment section below stays the place to actually write and reply. main.js
+  picks its adapter from data-guestbook-system — Twikoo through the already
+  loaded SDK, Artalk through its REST API, whose pageKey must match what
+  the comments partial passes to Artalk.init.
+*/ -}}
+{{- $page := . -}}
+{{- $sys := lower (printf "%v" (site.Params.comments | default "")) -}}
+{{- $tk := site.Params.twikoo | default dict -}}
+{{- $ak := site.Params.artalk | default dict -}}
+{{- $wallSystem := "" -}}
+{{- if ne .Params.comments false -}}
+  {{- if and (eq $sys "twikoo") $tk.envId -}}
+    {{- $wallSystem = "twikoo" -}}
+  {{- else if and (eq $sys "artalk") $ak.server -}}
+    {{- $wallSystem = "artalk" -}}
+  {{- end -}}
+{{- end -}}
+{{- $akServer := "" -}}
+{{- if eq $wallSystem "artalk" -}}
+  {{- $akServer = partial "flatpaper/safe-url" (dict "url" $ak.server) -}}
+  {{- if eq $akServer "#" }}{{ $akServer = "" }}{{ end -}}
+  {{- if not $akServer }}{{ $wallSystem = "" }}{{ end -}}
+{{- end -}}
+{{- $pageSize := int (.Params.page_size | default 12) -}}
+{{- if lt $pageSize 1 }}{{ $pageSize = 12 }}{{ end -}}
+{{- if gt $pageSize 50 }}{{ $pageSize = 50 }}{{ end -}}
+{{- $avatarFallback := partial "flatpaper/url" (dict "url" "/images/icon-error.webp" "kind" "image") -}}
+{{- $topImg := partial "flatpaper/page-top-img" . -}}
+{{- $defaultTitle := partial "flatpaper/t" (slice "guestbook.title") -}}
+{{- $commentAnchor := cond (eq $wallSystem "artalk") "artalk-comments" "tcomment" -}}
+<div class="article-tape-wrap">
+<span class="tape tape--top-right" aria-hidden="true"></span>
+<article class="article-paper guestbook-page{{ if $topImg.src }} article-paper--with-top-img article-paper--page-top-img{{ end }}">
+  {{ partial "flatpaper/top-img-figure" (dict "topImg" $topImg "label" ($page.Title | default $defaultTitle)) }}
+  <header class="article-header">
+    <span class="label-pill">{{ partial "flatpaper/t" (slice "guestbook.label") }}</span>
+    <h1>{{ $page.Title | default $defaultTitle }}</h1>
+    {{- with .Params.subtitle }}
+    <p class="guestbook-subtitle">{{ . }}</p>
+    {{- end }}
+  </header>
+
+  {{- with .Content }}
+  <div class="article-content guestbook-intro">{{ . }}</div>
+  {{- end }}
+
+  <section
+    class="guestbook-wall"
+    {{- if eq $wallSystem "twikoo" }}
+    data-guestbook-system="twikoo"
+    data-guestbook-env="{{ $tk.envId }}"
+    {{- else if eq $wallSystem "artalk" }}
+    data-guestbook-system="artalk"
+    data-guestbook-server="{{ $akServer }}"
+    data-guestbook-site="{{ $ak.site | default "" }}"
+    data-guestbook-key="{{ .Permalink }}"
+    {{- end }}
+    data-page-size="{{ $pageSize }}"
+    data-avatar-fallback="{{ $avatarFallback }}"
+    aria-label="{{ $defaultTitle }}"
+  >
+    <div class="guestbook-wall__summary" hidden>
+      <span class="guestbook-wall__stat" data-guestbook-stat="total"></span>
+      <span class="guestbook-wall__stat" data-guestbook-stat="shown" hidden></span>
+      <button class="guestbook-wall__sort" type="button" data-guestbook-sort hidden></button>
+      <a class="guestbook-wall__write" href="#{{ $commentAnchor }}">{{ partial "flatpaper/t" (slice "guestbook.write_hint") }}</a>
+    </div>
+
+    <p class="guestbook-wall__state" data-guestbook-state aria-live="polite">{{ partial "flatpaper/t" (slice (cond (ne $wallSystem "") "guestbook.loading" "guestbook.missing_config")) }}</p>
+    <ul class="guestbook-wall__list" data-guestbook-list></ul>
+    <button class="guestbook-wall__more" type="button" data-guestbook-more hidden>{{ partial "flatpaper/t" (slice "guestbook.load_more") }}</button>
+  </section>
+</article>
+</div>

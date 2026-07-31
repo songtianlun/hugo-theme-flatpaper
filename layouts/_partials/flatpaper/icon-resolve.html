@@ -1,0 +1,64 @@
+{{- /*
+  Resolve an icon name to a registry entry.
+
+  Accepted spellings, in the order they are tried:
+    - Font Awesome CSS classes .... "fa fa-github", "fas fa-trash-can"
+    - explicit library prefix ...... "fa-brands:github", "lucide:home"
+    - bare name .................... "github" (Lucide first, then FA)
+
+  Params: string icon name
+  Returns: dict {library, name}, or an empty dict when nothing matches.
+*/ -}}
+{{- $registries := site.Data.flatpaper.icons -}}
+{{- $prefixes := dict
+  "lucide" "lucide"
+  "fa" "fa-solid" "fas" "fa-solid" "solid" "fa-solid" "fa-solid" "fa-solid"
+  "far" "fa-regular" "regular" "fa-regular" "fa-regular" "fa-regular"
+  "fab" "fa-brands" "brands" "fa-brands" "fa-brands" "fa-brands" -}}
+{{- $faStyles := dict
+  "fa" "fa-solid" "fas" "fa-solid" "fa-solid" "fa-solid"
+  "far" "fa-regular" "fa-regular" "fa-regular"
+  "fab" "fa-brands" "fa-brands" "fa-brands" -}}
+{{- $aliases := dict "close" "x" "email" "mail" "home" "house" -}}
+
+{{- $raw := lower (trim (printf "%v" (. | default "")) " \t\n\r") -}}
+{{- $raw = replaceRE `_` "-" $raw -}}
+{{- $raw = replaceRE `[^a-z0-9: -]` "" $raw -}}
+{{- $found := dict -}}
+
+{{- if and $raw (not (hasPrefix $raw "http")) (not (hasPrefix $raw "data:")) -}}
+  {{- $parts := split $raw " " -}}
+  {{- if in $parts "fa" -}}
+    {{- /* Font Awesome class list: the style token picks the library, the
+           first non-style fa-* token is the icon name. */ -}}
+    {{- $library := "fa-solid" -}}
+    {{- $name := "" -}}
+    {{- range $parts -}}
+      {{- if index $faStyles . -}}
+        {{- $library = index $faStyles . -}}
+      {{- else if hasPrefix . "fa-" -}}
+        {{- $name = substr . 3 -}}
+      {{- end -}}
+    {{- end -}}
+    {{- if and $name (index (index $registries $library | default dict) $name) -}}
+      {{- $found = dict "library" $library "name" $name -}}
+    {{- end -}}
+  {{- else if strings.Contains $raw ":" -}}
+    {{- $seg := split $raw ":" -}}
+    {{- if eq (len $seg) 2 -}}
+      {{- $library := index $prefixes (index $seg 0) -}}
+      {{- $name := index $seg 1 -}}
+      {{- if and $library $name (index (index $registries $library | default dict) $name) -}}
+        {{- $found = dict "library" $library "name" $name -}}
+      {{- end -}}
+    {{- end -}}
+  {{- else -}}
+    {{- $name := index $aliases $raw | default $raw -}}
+    {{- range $library := slice "lucide" "fa-brands" "fa-solid" "fa-regular" -}}
+      {{- if and (not $found.library) (index (index $registries $library | default dict) $name) -}}
+        {{- $found = dict "library" $library "name" $name -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- return $found -}}

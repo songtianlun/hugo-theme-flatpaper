@@ -1,0 +1,27 @@
+{{- /*
+  Friend-link groups, read from data/links.yaml (or links.yml / links.json).
+
+  Shape, matching the upstream theme's source/_data/links.yml:
+
+      - class_name: 友情链接
+        class_desc: 一些有趣的博客
+        link_list:
+          - name: Homulilly
+            link: https://homulilly.com/
+            avatar: https://homulilly.com/images/avatar.jpg
+            descr: 一个博客
+            rss: https://homulilly.com/atom.xml
+
+  Returns: []map — groups that actually carry a link_list.
+*/ -}}
+{{- $data := site.Data.links | default slice -}}
+{{- $groups := slice -}}
+{{- if reflect.IsMap $data -}}
+  {{- $data = slice $data -}}
+{{- end -}}
+{{- range $data -}}
+  {{- if and (reflect.IsMap .) (or .link_list .class_name) -}}
+    {{- $groups = $groups | append . -}}
+  {{- end -}}
+{{- end -}}
+{{- return $groups -}}

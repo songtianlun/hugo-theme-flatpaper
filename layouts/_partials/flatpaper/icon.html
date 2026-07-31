@@ -1,0 +1,40 @@
+{{- /*
+  Render an icon as an <svg><use> reference into the generated /icons.svg sprite.
+
+  Pass a bare name, or a dict when you need to override the defaults:
+
+      {{ partial "flatpaper/icon" "calendar" }}
+      {{ partial "flatpaper/icon" (dict "icon" "github" "size" "18px" "cls" "foo") }}
+
+  Unresolvable names fall back to a neutral dot, so a typo in a config file
+  shows up as a placeholder instead of breaking the surrounding layout.
+*/ -}}
+{{- $name := . -}}
+{{- $size := "1em" -}}
+{{- $cls := "" -}}
+{{- if reflect.IsMap . -}}
+  {{- $name = .icon -}}
+  {{- $size = .size | default "1em" -}}
+  {{- $cls = .cls | default "" -}}
+{{- end -}}
+{{- $size = replaceRE `[^0-9a-zA-Z.%]` "" (printf "%v" $size) | default "1em" -}}
+{{- $cls = trim (replaceRE `[^a-zA-Z0-9_ -]` "" (printf "%v" $cls)) " " -}}
+{{- $icon := partial "flatpaper/icon-resolve" $name -}}
+
+{{- if $icon.library -}}
+  {{- $isLucide := eq $icon.library "lucide" -}}
+  {{- $entry := index (index site.Data.flatpaper.icons $icon.library) $icon.name -}}
+  {{- $viewBox := cond $isLucide "0 0 24 24" (printf "%v" (and (reflect.IsMap $entry) $entry.viewBox)) -}}
+  {{- $paint := cond $isLucide
+      `fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"`
+      `fill="currentColor"` -}}
+  {{- $href := printf "%s#flatpaper-icon-%s-%s" (relURL "icons.svg") $icon.library $icon.name -}}
+  {{- $class := delimit (slice "lucide" (printf "lucide-%s" $icon.name) "flatpaper-icon" (printf "flatpaper-icon--%s" $icon.library) $cls | complement (slice "")) " " -}}
+  {{- printf `<svg xmlns="http://www.w3.org/2000/svg" width="%s" height="%s" viewBox="%s" %s class="%s" aria-hidden="true"><use href="%s"></use></svg>`
+      $size $size $viewBox $paint $class $href | safeHTML -}}
+{{- else -}}
+  {{- $safeName := replaceRE `[^a-z0-9-]` "-" (lower (printf "%v" $name)) -}}
+  {{- $class := delimit (slice "lucide" (cond (ne $safeName "") (printf "lucide-%s" $safeName) "") "flatpaper-icon" $cls | complement (slice "")) " " -}}
+  {{- printf `<svg xmlns="http://www.w3.org/2000/svg" width="%s" height="%s" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="%s" aria-hidden="true"><circle cx="12" cy="12" r="3"/></svg>`
+      $size $size $class | safeHTML -}}
+{{- end -}}

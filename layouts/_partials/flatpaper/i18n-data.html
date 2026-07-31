@@ -1,0 +1,17 @@
+{{- /*
+  Resolve the UI string table for the current language.
+
+  Strings live in data/flatpaper/i18n/<lang>.yaml as flat, dotted keys. The
+  selected language is layered over zh-CN so a partial translation still falls
+  back to a complete table — the same rule the upstream Hexo theme uses.
+
+  Returns: map[string]string
+*/ -}}
+{{- $tables := site.Data.flatpaper.i18n -}}
+{{- $base := index $tables "zh-CN" | default dict -}}
+{{- $code := lower (string site.Language.Lang) -}}
+{{- $lang := "zh-CN" -}}
+{{- if eq (index (split $code "-") 0) "en" -}}
+  {{- $lang = "en" -}}
+{{- end -}}
+{{- return (merge $base (index $tables $lang | default dict) (dict "language" $lang)) -}}

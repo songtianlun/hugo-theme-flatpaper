@@ -1,0 +1,67 @@
+{{- /* Friends page (`type = "links"`), rendered from data/links.yaml. */ -}}
+{{- $page := . -}}
+{{- $groups := partial "flatpaper/link-groups" . -}}
+{{- $avatarFallback := partial "flatpaper/url" (dict "url" "/images/icon-error.webp" "kind" "image") -}}
+{{- $topImg := partial "flatpaper/page-top-img" . -}}
+{{- $tapeStyle := eq (partialCached "flatpaper/options" site).linkStyle "tape" -}}
+{{- $defaultTitle := partial "flatpaper/t" (slice "links.title") -}}
+<article class="article-paper friends-page{{ if $topImg.src }} article-paper--with-top-img article-paper--page-top-img{{ end }}">
+  {{ partial "flatpaper/top-img-figure" (dict "topImg" $topImg "label" ($page.Title | default $defaultTitle)) }}
+  <header class="article-header">
+    <span class="label-pill">{{ partial "flatpaper/t" (slice "links.label") }}</span>
+    <h1>{{ $page.Title | default $defaultTitle }}</h1>
+    {{- with $page.Params.subtitle }}
+    <p class="friends-subtitle">{{ . }}</p>
+    {{- end }}
+  </header>
+
+  {{- if not $groups }}
+  <p class="friends-empty">{{ partial "flatpaper/t" (slice "links.empty_data") }}</p>
+  {{- end }}
+
+  {{- range $group := $groups }}
+    {{- with $group.link_list }}
+  <section class="friends-group">
+    <div class="friends-group__head">
+      <h2><span class="green-dot"></span>{{ $group.class_name | default $defaultTitle }}</h2>
+      {{- with $group.class_desc }}
+      <span class="friends-group__desc">{{ . }}</span>
+      {{- end }}
+    </div>
+
+    <ul class="friends-grid">
+      {{- range $item := . }}
+        {{- $avatar := "" }}
+        {{- with $item.avatar }}{{ $avatar = partial "flatpaper/url" (dict "url" . "kind" "image") }}{{ end }}
+      <li class="friend-card{{ if $tapeStyle }} friend-card--tape{{ end }}">
+        <a class="friend-card__link" href="{{ partial "flatpaper/safe-url" (dict "url" $item.link) }}" target="_blank" rel="noopener noreferrer" title="{{ $item.name }}{{ with $item.descr }} · {{ . }}{{ end }}">
+          <div class="friend-card__avatar-wrap">
+            {{- if $avatar }}
+            <img class="friend-card__avatar" src="{{ $avatar }}" alt="{{ $item.name }}" loading="lazy" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='{{ $avatarFallback }}'">
+            {{- else }}
+            <span class="friend-card__avatar friend-card__avatar--text" aria-hidden="true">{{ substr (printf "%v" ($item.name | default "?")) 0 1 }}</span>
+            {{- end }}
+          </div>
+          <div class="friend-card__body">
+            <strong class="friend-card__name">{{ $item.name }}</strong>
+            {{- with $item.descr }}
+            <span class="friend-card__desc">{{ . }}</span>
+            {{- end }}
+          </div>
+        </a>
+        {{- with $item.rss }}
+        <a class="friend-card__rss" href="{{ partial "flatpaper/safe-url" (dict "url" .) }}" target="_blank" rel="noopener noreferrer" aria-label="{{ partial "flatpaper/t" (slice "links.rss_label" $item.name) }}" title="RSS">
+          {{ partial "flatpaper/icon" "rss" }}
+        </a>
+        {{- end }}
+      </li>
+      {{- end }}
+    </ul>
+  </section>
+    {{- end }}
+  {{- end }}
+
+  {{- with $page.Content }}
+  <div class="article-content friends-intro">{{ . }}</div>
+  {{- end }}
+</article>

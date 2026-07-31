@@ -1,0 +1,24 @@
+{{- /*
+  Umami tracker.
+
+  `host` is a bare domain — no scheme, no path. It is normalized defensively
+  and rejected outright if it carries anything outside a domain charset, since
+  it lands directly in the script src.
+*/ -}}
+{{- $u := site.Params.umami | default dict -}}
+{{- if and $u.enable $u.host $u.website_id -}}
+  {{- $host := replaceRE `/+$` "" (replaceRE `(?i)^https?://` "" (trim (printf "%v" $u.host) " ")) -}}
+  {{- if findRE `^[a-zA-Z0-9.\-:]+$` $host 1 -}}
+    {{- $src := partial "flatpaper/safe-url" (dict "url" (printf "https://%s/script.js" $host)) -}}
+    {{- if ne $src "#" -}}
+      {{- /* Optional allowlist, so localhost and preview domains stay quiet. */ -}}
+      {{- $domains := slice -}}
+      {{- $raw := cond (reflect.IsSlice $u.domains) (delimit ($u.domains | default slice) ",") (printf "%v" ($u.domains | default "")) -}}
+      {{- range split $raw "," -}}
+        {{- $d := replaceRE `/+$` "" (replaceRE `(?i)^https?://` "" (trim . " ")) -}}
+        {{- if and $d (findRE `^[a-zA-Z0-9.\-:]+$` $d 1) }}{{ $domains = $domains | append $d }}{{ end -}}
+      {{- end }}
+<script defer src="{{ $src }}" data-website-id="{{ $u.website_id }}"{{ with $domains }} data-domains="{{ delimit . "," }}"{{ end }}></script>
+    {{- end -}}
+  {{- end -}}
+{{- end -}}

@@ -1,0 +1,90 @@
+{{- /*
+  Site footer.
+
+  `footer.left` is intentionally allowed to carry raw HTML — it is the one spot
+  where a site can drop in an ICP badge or similar. Everything interpolated
+  into it is escaped first, so a stray "<" in the author name can't change the
+  markup around it.
+*/ -}}
+{{- $f := site.Params.footer | default dict -}}
+{{- $year := now.Format "2006" -}}
+{{- $name := htmlEscape (site.Params.author | default "FlatPaper") -}}
+{{- $defaultName := "FlatPaper" -}}
+{{- $defaultLink := "https://github.com/songtianlun/hugo-theme-flatpaper" -}}
+
+{{- $themeLink := partial "flatpaper/footer-anchor" (dict "name" $defaultName "link" $defaultLink) -}}
+
+{{- /* Left column: {year}, {name} and {theme} placeholders. */ -}}
+{{- $left := $f.left -}}
+{{- if eq $left nil }}{{ $left = printf "© %s %s" $year $name }}{{ end -}}
+{{- $left = printf "%v" $left -}}
+{{- $left = replace $left "{year}" $year -}}
+{{- $left = replace $left "{name}" $name -}}
+{{- $left = replace $left "{theme}" $themeLink -}}
+
+{{- /* Right column: theme credit, then one row per configured link list. */ -}}
+{{- $rows := slice -}}
+{{- $powered := $f.powered -}}
+{{- if ne $powered false -}}
+  {{- $p := cond (reflect.IsMap $powered) $powered dict -}}
+  {{- if ne $p.enable false -}}
+    {{- $anchor := partial "flatpaper/footer-anchor" (dict
+        "name" ($p.name | default $defaultName)
+        "link" ($p.link | default $p.url | default $p.href | default $defaultLink)
+        "target" $p.target "rel" $p.rel) -}}
+    {{- if $anchor -}}
+      {{- $prefix := $p.prefix -}}
+      {{- if eq $prefix nil }}{{ $prefix = "Powered by Theme" }}{{ end -}}
+      {{- $rows = $rows | append (printf "%s%s"
+          (cond (ne (printf "%v" $prefix) "") (printf `<span class="site-footer__powered-prefix">%s</span> ` (htmlEscape (printf "%v" $prefix))) "")
+          $anchor) -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+
+{{- /* `links` is either one flat list (a single row) or a list of rows. */ -}}
+{{- $linkRows := slice -}}
+{{- with $f.links -}}
+  {{- $hasRows := false -}}
+  {{- range . }}{{ if or (reflect.IsSlice .) (and (reflect.IsMap .) (reflect.IsSlice .items)) }}{{ $hasRows = true }}{{ end }}{{ end -}}
+  {{- if $hasRows -}}
+    {{- range . -}}
+      {{- if reflect.IsSlice . -}}
+        {{- $linkRows = $linkRows | append (dict "items" .) -}}
+      {{- else if and (reflect.IsMap .) (reflect.IsSlice .items) -}}
+        {{- $linkRows = $linkRows | append . -}}
+      {{- else -}}
+        {{- $linkRows = $linkRows | append (dict "items" (slice .)) -}}
+      {{- end -}}
+    {{- end -}}
+  {{- else -}}
+    {{- $linkRows = slice (dict "items" .) -}}
+  {{- end -}}
+{{- end -}}
+{{- range $linkRows -}}
+  {{- $rendered := slice -}}
+  {{- range .items -}}
+    {{- $html := "" -}}
+    {{- if reflect.IsMap . -}}
+      {{- $html = partial "flatpaper/footer-anchor" . -}}
+    {{- else -}}
+      {{- $html = printf `<span class="site-footer__text">%s</span>` (htmlEscape (printf "%v" .)) -}}
+    {{- end -}}
+    {{- if $html }}{{ $rendered = $rendered | append $html }}{{ end -}}
+  {{- end -}}
+  {{- if $rendered -}}
+    {{- $sep := .separator -}}
+    {{- if eq $sep nil }}{{ $sep = " · " }}{{ end -}}
+    {{- $rows = $rows | append (delimit $rendered (printf `<span class="site-footer__separator">%s</span>` (htmlEscape (printf "%v" $sep)))) -}}
+  {{- end -}}
+{{- end -}}
+<footer class="site-footer">
+  <span class="site-footer__left">{{ $left | safeHTML }}</span>
+  {{- if $rows }}
+  <span class="site-footer__right">
+    {{- range $rows }}
+    <span class="site-footer__row">{{ . | safeHTML }}</span>
+    {{- end }}
+  </span>
+  {{- end }}
+</footer>

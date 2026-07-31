@@ -1,0 +1,25 @@
+{{- /*
+  The social icon row, shared by the sidebar author card and the home hero.
+
+  Params: class (extra classes on the wrapper), label (aria-label, optional)
+*/ -}}
+{{- $profile := site.Params.profile | default dict -}}
+{{- $entries := partial "flatpaper/social-entries" ($profile.social | default site.Params.social) -}}
+{{- $rss := $profile.rss | default site.Params.rss | default dict -}}
+<div class="socials{{ with .class }} {{ . }}{{ end }}"{{ with .label }} aria-label="{{ . }}"{{ end }}>
+  {{- range $entries }}
+  <a href="{{ .href }}" target="_blank" rel="noopener" aria-label="{{ .label }}" data-tooltip="{{ .tooltip }}">
+    {{- if .svg }}
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="1em" height="1em" fill="currentColor" class="lucide lucide-custom" aria-hidden="true">{{ .svg | safeHTML }}</svg>
+    {{- else }}
+    {{ partial "flatpaper/icon" .icon }}
+    {{- end }}
+  </a>
+  {{- end }}
+  {{- if $rss.enable }}
+    {{- $rssLabel := $rss.label | default $rss.title | default "RSS feed" }}
+  <a href="{{ partial "flatpaper/url" (dict "url" ($rss.path | default "/index.xml")) }}" aria-label="{{ $rssLabel }}" data-tooltip="{{ $rss.tooltip | default $rssLabel }}">
+    {{ partial "flatpaper/icon" "rss" }}
+  </a>
+  {{- end }}
+</div>

@@ -1,0 +1,52 @@
+{{- /*
+  Friend-Circle-Lite reader (`type = "friends-feed"`).
+
+  Point `fcl_all_json` in the page's front matter at the all.json that FCL
+  publishes; main.js fetches and paginates it client-side.
+*/ -}}
+{{- $page := . -}}
+{{- $allJson := trim (printf "%v" (.Params.fcl_all_json | default .Params.all_json | default "")) " " -}}
+{{- if $allJson }}{{ $allJson = partial "flatpaper/safe-url" (dict "url" $allJson) }}{{ end -}}
+{{- if eq $allJson "#" }}{{ $allJson = "" }}{{ end -}}
+{{- $pageSize := int (.Params.page_size | default 20) -}}
+{{- if lt $pageSize 1 }}{{ $pageSize = 20 }}{{ end -}}
+{{- if gt $pageSize 100 }}{{ $pageSize = 100 }}{{ end -}}
+{{- $avatarFallback := partial "flatpaper/url" (dict "url" "/images/icon-error.webp" "kind" "image") -}}
+{{- $topImg := partial "flatpaper/page-top-img" . -}}
+{{- $defaultTitle := partial "flatpaper/t" (slice "friends_feed.title") -}}
+<article class="article-paper friends-feed-page{{ if $topImg.src }} article-paper--with-top-img article-paper--page-top-img{{ end }}">
+  {{ partial "flatpaper/top-img-figure" (dict "topImg" $topImg "label" ($page.Title | default $defaultTitle)) }}
+  <header class="article-header">
+    <span class="label-pill">{{ partial "flatpaper/t" (slice "friends_feed.label") }}</span>
+    <h1>{{ $page.Title | default $defaultTitle }}</h1>
+    {{- with .Params.subtitle }}
+    <p class="friends-subtitle">{{ . }}</p>
+    {{- end }}
+  </header>
+
+  <section
+    class="friends-feed"
+    data-fcl-all-json="{{ $allJson }}"
+    data-page-size="{{ $pageSize }}"
+    data-avatar-fallback="{{ $avatarFallback }}"
+    aria-live="polite"
+  >
+    <div class="friends-feed__summary" hidden>
+      <span class="friends-feed__stat" data-feed-stat="friends"></span>
+      <span class="friends-feed__stat" data-feed-stat="active"></span>
+      <span class="friends-feed__stat" data-feed-stat="articles"></span>
+      <span class="friends-feed__updated" data-feed-updated></span>
+      {{- if and .Params.source_label $allJson }}
+      <a class="friends-feed__source" href="{{ $allJson }}" target="_blank" rel="noopener noreferrer">{{ .Params.source_label }}</a>
+      {{- end }}
+    </div>
+
+    <p class="friends-feed__state" data-feed-state>{{ partial "flatpaper/t" (slice (cond (ne $allJson "") "friends_feed.loading" "friends_feed.missing_url")) }}</p>
+    <ul class="friends-feed__list" data-feed-list></ul>
+    <button class="friends-feed__more" type="button" data-feed-more hidden>{{ partial "flatpaper/t" (slice "friends_feed.load_more") }}</button>
+  </section>
+
+  {{- with .Content }}
+  <div class="article-content friends-intro">{{ . }}</div>
+  {{- end }}
+</article>

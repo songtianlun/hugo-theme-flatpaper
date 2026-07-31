@@ -1,0 +1,38 @@
+{{- /*
+  Post thumbnail: the resolved cover image, or one of the bundled paper
+  illustrations picked by index so a list of cards stays visually varied.
+
+  Params: page, index, large (bool), small (bool)
+*/ -}}
+{{- $index := int (.index | default 0) -}}
+{{- $variant := mod $index 3 -}}
+{{- $fallbacks := slice
+  "/images/cover/camera.webp"
+  "/images/cover/mountain.webp"
+  "/images/cover/notebook.webp"
+  "/images/cover/port.webp"
+  "/images/cover/snowman.webp" -}}
+{{- $fallback := index $fallbacks (mod $index (len $fallbacks)) -}}
+{{- $cover := partial "flatpaper/cover" (dict "page" .page "fallback" $fallback) -}}
+{{- $classes := slice "paper-thumb" (printf "paper-thumb-%d" $variant) -}}
+{{- if .large }}{{ $classes = $classes | append "paper-thumb--large" }}{{ end -}}
+{{- if .small }}{{ $classes = $classes | append "paper-thumb--small" }}{{ end -}}
+{{- if $cover.src }}{{ $classes = $classes | append "paper-thumb--cover" }}{{ end -}}
+<div class="{{ delimit $classes " " }}">
+  {{- if $cover.src }}
+  <img class="paper-thumb__img" src="{{ $cover.src }}" alt="{{ if not $cover.isFallback }}{{ .page.Title }}{{ end }}" loading="lazy" referrerpolicy="no-referrer">
+  {{- else }}
+  <div class="sun"></div>
+  <div class="cloud cloud-a"></div>
+  <div class="cloud cloud-b"></div>
+  <div class="mountain mountain-a"></div>
+  <div class="mountain mountain-b"></div>
+  <div class="mountain mountain-c"></div>
+    {{- if eq $variant 1 }}
+  <div class="screen"><i></i><i></i><i></i></div>
+    {{- end }}
+    {{- if eq $variant 2 }}
+  <div class="camera"><i></i></div>
+    {{- end }}
+  {{- end }}
+</div>

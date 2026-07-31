@@ -1,0 +1,98 @@
+baseURL = "https://example.com/"
+title = "FlatPaper"
+theme = "flatpaper"
+
+defaultContentLanguage = "zh-cn"
+languageCode = "zh-CN"
+enableRobotsTXT = true
+
+[pagination]
+  pagerSize = 10
+
+# Optional -------------------------------------------------------------------
+# Only needed if you write raw HTML inside your markdown. FlatPaper itself
+# works without it — code highlighting is handled by the theme's own render
+# hook, which sets the options it needs.
+[markup]
+  [markup.goldmark.renderer]
+    unsafe = true
+
+[taxonomies]
+  category = "categories"
+  tag = "tags"
+
+# Navigation ------------------------------------------------------------------
+[[menu.main]]
+  name = "首页"
+  url = "/"
+  weight = 1
+  [menu.main.params]
+    icon = "home"
+
+[[menu.main]]
+  name = "文章"
+  weight = 2
+  identifier = "posts"
+  [menu.main.params]
+    icon = "folder"
+
+[[menu.main]]
+  name = "分类"
+  url = "/categories/"
+  parent = "posts"
+  weight = 1
+  [menu.main.params]
+    icon = "folder"
+
+[[menu.main]]
+  name = "标签"
+  url = "/tags/"
+  parent = "posts"
+  weight = 2
+  [menu.main.params]
+    icon = "tag"
+
+[[menu.main]]
+  name = "归档"
+  url = "/archives/"
+  parent = "posts"
+  weight = 3
+  [menu.main.params]
+    icon = "archive"
+
+[[menu.main]]
+  name = "友链"
+  url = "/links/"
+  weight = 3
+  [menu.main.params]
+    icon = "link"
+
+[[menu.main]]
+  name = "关于"
+  url = "/about/"
+  weight = 4
+  [menu.main.params]
+    icon = "user"
+
+# Theme parameters ------------------------------------------------------------
+# Anything not set here falls back to the theme's own hugo.toml.
+[params]
+  author = "Homulilly"
+  description = "一个专注于内容与阅读体验的博客主题。"
+  color = "green"
+
+  featured = ["hello-world", "markdown-elements-showcase"]
+
+  [params.profile]
+    role = "日常记录"
+    bio = "介绍一下自己 — 一两句话，写写你想被别人记住的部分。"
+    [params.profile.site_info]
+      posts = "/archives/"
+      categories = "/categories/"
+      tags = "/tags/"
+    [params.profile.social]
+      GitHub = "https://github.com/songtianlun/hugo-theme-flatpaper"
+      Email = "mailto:you@example.com"
+    [params.profile.rss]
+      enable = true
+      path = "/index.xml"

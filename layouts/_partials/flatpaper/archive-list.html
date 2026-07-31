@@ -1,0 +1,28 @@
+{{- /*
+  Date-and-title list used by archives, category and tag pages.
+
+  Params: page, title, posts
+*/ -}}
+{{- $page := .page -}}
+{{- $topImg := partial "flatpaper/page-top-img" $page -}}
+<section class="archive-paper{{ if $topImg.src }} archive-paper--with-top-img article-paper--with-top-img article-paper--page-top-img{{ end }}">
+  {{- if $topImg.src }}
+  {{ partial "flatpaper/top-img-figure" (dict "topImg" $topImg "label" .title) }}
+  <header class="article-header">
+    <h1>{{ .title }}</h1>
+  </header>
+  {{- else }}
+  <h1>{{ .title }}</h1>
+  {{- end }}
+  <div class="archive-list">
+    {{- range .posts }}
+    <a class="archive-item" href="{{ .RelPermalink }}">
+      <span>{{ .Date.Format "2006-01-02" }}</span>
+      <strong>{{ .Title }}</strong>
+      <em></em>
+    </a>
+    {{- end }}
+  </div>
+</section>
+
+{{ partial "flatpaper/pager" (dict "page" $page "label" (partial "flatpaper/t" (slice "pagination.archive_pager"))) }}

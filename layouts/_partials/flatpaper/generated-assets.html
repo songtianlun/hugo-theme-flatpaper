@@ -1,0 +1,104 @@
+{{- /*
+  Publish the build-time side files the front end fetches lazily:
+
+    /icons.svg                     SVG sprite behind every <use> icon reference
+    /flatpaper-search.json         search index, fetched when search first opens
+    /flatpaper-random-posts.json   candidate pool for the sidebar random picker
+    /friend.json                   Friend-Circle-Lite export of data/links.yaml
+
+  These are published as resources rather than as extra home-page output
+  formats, because a theme's `outputs` config is not merged into the site
+  config — this way the theme works with no output-format setup at all.
+
+  Called once per build through partialCached.
+*/ -}}
+
+{{- /* ---- Icon sprite ---- */ -}}
+{{- $symbols := slice -}}
+{{- $seen := slice -}}
+{{- range partial "flatpaper/icon-names" . -}}
+  {{- $icon := partial "flatpaper/icon-resolve" . -}}
+  {{- if $icon.library -}}
+    {{- $id := printf "flatpaper-icon-%s-%s" $icon.library $icon.name -}}
+    {{- if not (in $seen $id) -}}
+      {{- $seen = $seen | append $id -}}
+      {{- $isLucide := eq $icon.library "lucide" -}}
+      {{- $entry := index (index site.Data.flatpaper.icons $icon.library) $icon.name -}}
+      {{- $viewBox := cond $isLucide "0 0 24 24" (printf "%v" (and (reflect.IsMap $entry) $entry.viewBox)) -}}
+      {{- $body := cond $isLucide (printf "%v" $entry) (printf "%v" (and (reflect.IsMap $entry) $entry.body)) -}}
+      {{- $paint := cond $isLucide
+          `fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"`
+          `fill="currentColor"` -}}
+      {{- $symbols = $symbols | append (printf `<symbol id="%s" viewBox="%s" %s>%s</symbol>` $id $viewBox $paint $body) -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- $sprite := printf `<svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>%s</defs></svg>` (delimit $symbols "") -}}
+{{- (resources.FromString "icons.svg" $sprite).Publish -}}
+
+{{- $posts := partial "flatpaper/posts" . -}}
+
+{{- /* ---- Search index ---- */ -}}
+{{- $limit := int ((site.Params.search | default dict).limit | default 0) -}}
+{{- $indexed := $posts -}}
+{{- if gt $limit 0 -}}
+  {{- $indexed = first $limit $posts -}}
+{{- end -}}
+{{- $index := slice -}}
+{{- range $indexed -}}
+  {{- $text := .Plain | htmlUnescape | replaceRE `\s+` " " | strings.TrimSpace -}}
+  {{- $index = $index | append (dict
+      "title" (.Title | default "Untitled")
+      "url" .RelPermalink
+      "date" (.Date.Format "2006-01-02")
+      "text" (substr $text 0 200)) -}}
+{{- end -}}
+{{- (resources.FromString "flatpaper-search.json" (jsonify $index)).Publish -}}
+
+{{- /* ---- Random-posts pool ---- */ -}}
+{{- $randomLimit := int (site.Params.random_posts | default 5) -}}
+{{- $pool := slice -}}
+{{- if gt $randomLimit 0 -}}
+  {{- $candidates := $posts -}}
+  {{- $poolLimit := int (site.Params.random_posts_pool | default 0) -}}
+  {{- if gt $poolLimit 0 -}}
+    {{- $candidates = first $poolLimit $posts -}}
+  {{- end -}}
+  {{- range $candidates -}}
+    {{- $pool = $pool | append (dict
+        "title" (.Title | default "Untitled")
+        "url" .RelPermalink
+        "date" (.Date.Format "2006-01-02")) -}}
+  {{- end -}}
+{{- end -}}
+{{- (resources.FromString "flatpaper-random-posts.json" (jsonify $pool)).Publish -}}
+
+{{- /* ---- Friend-Circle-Lite friend.json ---- */ -}}
+{{- $fcl := ((site.Params.fcl | default dict).friend_json | default dict) -}}
+{{- if ne $fcl.enable false -}}
+  {{- /* Each friend is itself a JSON array, and `append` flattens nested
+         slices — so the rows are serialized individually and joined. */ -}}
+  {{- $rows := slice -}}
+  {{- $keys := slice -}}
+  {{- range partial "flatpaper/link-groups" . -}}
+    {{- range .link_list -}}
+      {{- $rss := trim (printf "%v" (.rss | default "")) " " -}}
+      {{- $name := trim (printf "%v" (.name | default .title | default "")) " " -}}
+      {{- $link := trim (printf "%v" (.link | default .url | default "")) " " -}}
+      {{- if and $rss $name $link -}}
+        {{- $key := lower (trim $link "/") -}}
+        {{- if not (in $keys $key) -}}
+          {{- $keys = $keys | append $key -}}
+          {{- $avatar := trim (printf "%v" (.avatar | default .icon | default "")) " " -}}
+          {{- $linkpage := trim (printf "%v" (.linkpage | default .link_page | default .flink | default "")) " " -}}
+          {{- $entry := cond (ne $linkpage "")
+              (slice $name $link $linkpage $avatar)
+              (slice $name $link $avatar) -}}
+          {{- $rows = $rows | append (printf "    %s" (jsonify $entry)) -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+  {{- $json := printf "{\n  \"friends\": [\n%s\n  ]\n}\n" (delimit $rows ",\n") -}}
+  {{- (resources.FromString "friend.json" $json).Publish -}}
+{{- end -}}

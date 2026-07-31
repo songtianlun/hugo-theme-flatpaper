@@ -1,0 +1,27 @@
+{{- /*
+  Render one footer link.
+
+  Params: name/text/title, link/url/href, target, rel
+  Returns: HTML string; a plain <span> when there's no usable href, and ""
+           when the entry has no label at all.
+*/ -}}
+{{- $label := .name | default .text | default .title -}}
+{{- $out := "" -}}
+{{- if ne $label nil -}}
+  {{- $safeLabel := htmlEscape (printf "%v" $label) -}}
+  {{- $href := partial "flatpaper/url" (dict "url" (.link | default .url | default .href)) -}}
+  {{- if or (not $href) (eq $href "#") -}}
+    {{- $out = printf `<span class="site-footer__text">%s</span>` $safeLabel -}}
+  {{- else -}}
+    {{- $target := "" -}}
+    {{- if findRE `^(?:https?:)?//` $href 1 }}{{ $target = "_blank" }}{{ end -}}
+    {{- with .target }}{{ $target = cond (eq . false) "" (printf "%v" .) }}{{ end -}}
+    {{- $rel := cond (eq $target "_blank") "noopener" "" -}}
+    {{- with .rel }}{{ $rel = cond (eq . false) "" (printf "%v" .) }}{{ end -}}
+    {{- $out = printf `<a href="%s"%s%s>%s</a>` (htmlEscape $href)
+        (cond (ne $target "") (printf ` target="%s"` (htmlEscape $target)) "")
+        (cond (ne $rel "") (printf ` rel="%s"` (htmlEscape $rel)) "")
+        $safeLabel -}}
+  {{- end -}}
+{{- end -}}
+{{- return $out -}}

@@ -1,0 +1,15 @@
+{{- /*
+  Fancybox lightbox assets, loaded only on pages with a body that can hold
+  images. main.js does the wrapping and binding; without the
+  data-fancybox-enabled flag on <html> it leaves images untouched.
+*/ -}}
+{{- $fb := site.Params.fancybox | default dict -}}
+{{- $isContentPage := and .IsPage (ne .Kind "404") (ne .Type "404") -}}
+{{- if and $fb.enable $isContentPage -}}
+  {{- $css := partial "flatpaper/safe-url" (dict "url" ($fb.cdn_css | default "https://cdn.jsdelivr.net/npm/@fancyapps/ui@5.0/dist/fancybox/fancybox.css")) -}}
+  {{- $js := partial "flatpaper/safe-url" (dict "url" ($fb.cdn_js | default "https://cdn.jsdelivr.net/npm/@fancyapps/ui@5.0/dist/fancybox/fancybox.umd.js")) -}}
+  {{- if and (ne $css "#") (ne $js "#") }}
+<link rel="stylesheet" href="{{ $css }}">
+<script defer src="{{ $js }}"></script>
+  {{- end }}
+{{- end -}}

@@ -1,0 +1,34 @@
+{{- /*
+  Sanitize a URL that came from site config or page front matter.
+
+  Only http, https, protocol-relative and relative URLs survive; `mailto:` is
+  additionally allowed for links but not for images. Anything else — most
+  importantly `javascript:` and `data:` — collapses to the fallback, so a
+  mis-configured value can never become an executable URL. Backslashes are
+  rejected anywhere in the string, not just at the start: WHATWG URL parsing
+  treats "\" as "/" in special schemes, so "/\evil.com" resolves cross-origin
+  while still reading like a relative path.
+
+  Params: url, kind ("href" — the default — or "image")
+  Returns: string ("#" for a rejected link, "" for a rejected image)
+*/ -}}
+{{- $url := trim (printf "%v" (.url | default "")) " \t\n\r" -}}
+{{- $kind := .kind | default "href" -}}
+{{- $fallback := cond (eq $kind "image") "" "#" -}}
+{{- $out := $fallback -}}
+{{- if and $url (not (findRE `[\x00-\x1f\x7f\\]` $url 1)) -}}
+  {{- $scheme := index (findRESubmatch `^([a-zA-Z][a-zA-Z0-9+.\-]*):` $url 1) 0 -}}
+  {{- if hasPrefix $url "//" -}}
+    {{- $out = $url -}}
+  {{- else if $scheme -}}
+    {{- $protocol := lower (index $scheme 1) -}}
+    {{- if or (eq $protocol "http") (eq $protocol "https") -}}
+      {{- $out = $url -}}
+    {{- else if and (eq $protocol "mailto") (ne $kind "image") -}}
+      {{- $out = $url -}}
+    {{- end -}}
+  {{- else -}}
+    {{- $out = $url -}}
+  {{- end -}}
+{{- end -}}
+{{- return $out -}}

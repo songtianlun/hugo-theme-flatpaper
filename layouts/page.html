@@ -1,0 +1,34 @@
+{{ define "main" }}
+{{- /* Every regular page arrives here — Hugo's template lookup prefers
+       layouts/page.html over layouts/single.html for kind "page" — so this is
+       where posts, standalone pages and the `type`-routed special pages part
+       ways. `type` in front matter keeps the NexT-style convention the
+       upstream theme uses; categories and tags need no type, since Hugo
+       renders those taxonomy pages itself through taxonomy.html. */ -}}
+{{- $type := lower (printf "%v" (.Type | default "")) -}}
+{{- $type = index (dict "links" "link" "friend-feed" "friends-feed" "fcircle" "friends-feed") $type | default $type -}}
+{{- if eq $type "link" -}}
+  {{ partial "flatpaper/page-links" . }}
+{{- else if eq $type "guestbook" -}}
+  {{ partial "flatpaper/page-guestbook" . }}
+{{- else if eq $type "friends-feed" -}}
+  {{ partial "flatpaper/page-friends-feed" . }}
+{{- else if partial "flatpaper/is-post" . -}}
+  {{ partial "flatpaper/page-post" . }}
+{{- else -}}
+  {{- $topImg := partial "flatpaper/page-top-img" . }}
+<div class="article-tape-wrap">
+<span class="tape tape--top-right" aria-hidden="true"></span>
+<article class="article-paper{{ if $topImg.src }} article-paper--with-top-img article-paper--page-top-img{{ end }}">
+  {{ partial "flatpaper/top-img-figure" (dict "topImg" $topImg "label" (.Title | default "FlatPaper")) }}
+  <header class="article-header">
+    <span class="label-pill">{{ partial "flatpaper/t" (slice "common.page") }}</span>
+    <h1>{{ .Title | default "FlatPaper" }}</h1>
+  </header>
+  <div class="article-content">
+    {{ .Content }}
+  </div>
+</article>
+</div>
+{{- end -}}
+{{ end }}

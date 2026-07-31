@@ -1,0 +1,26 @@
+{{- $w := site.Params.welcome | default dict -}}
+<aside class="paper-sidebar paper-sidebar--left">
+  {{- if .IsHome }}
+  <section class="welcome-card">
+    <div class="welcome-thumb{{ if $w.image }} welcome-thumb--image{{ end }}" aria-hidden="true">
+      {{- with $w.image }}
+      <img src="{{ partial "flatpaper/url" (dict "url" . "kind" "image") }}" alt="" loading="lazy" referrerpolicy="no-referrer">
+      {{- else }}
+      <div class="sun"></div>
+      <div class="cloud cloud-a"></div>
+      <div class="cloud cloud-b"></div>
+      <div class="mountain mountain-a"></div>
+      <div class="mountain mountain-b"></div>
+      {{- end }}
+    </div>
+    <p class="hello"><span class="green-dot"></span>{{ $w.label | default "Hello!" }}</p>
+    <h1>{{ $w.title | default (partial "flatpaper/t" (slice "welcome.title")) }}</h1>
+    <p class="welcome-text">{{ $w.text | default (partial "flatpaper/t" (slice "welcome.text")) }}</p>
+    <a class="welcome-cta" href="{{ partial "flatpaper/url" (dict "url" ($w.cta_link | default "/archives/")) }}">
+      <span>{{ $w.cta_text | default (partial "flatpaper/t" (slice "welcome.cta")) }}</span>
+      {{ partial "flatpaper/icon" "arrow-right" }}
+    </a>
+  </section>
+  {{- end }}
+  {{ partial "flatpaper/random-posts" . }}
+</aside>

@@ -1,0 +1,25 @@
+{{- /*
+  Blockquotes.
+
+  GitHub alert syntax renders as a FlatPaper note, which gives writers a
+  plain-markdown way to write callouts alongside the {{< note >}} shortcode:
+
+      > [!WARNING]
+      > Watch out.
+
+  Everything else stays an ordinary <blockquote>.
+*/ -}}
+{{- if eq .Type "alert" -}}
+  {{- $types := dict
+      "note" "info" "tip" "success" "important" "primary"
+      "warning" "warning" "caution" "danger" -}}
+  {{- $type := index $types (lower .AlertType) | default "default" -}}
+  {{- $title := trim (printf "%v" (.AlertTitle | default "")) " " -}}
+  {{- if $title -}}
+<details class="flatpaper-note flatpaper-note--{{ $type }}"><summary class="flatpaper-note__title"><span class="flatpaper-note__icon" aria-hidden="true"></span><span class="flatpaper-note__label">{{ $title }}</span><span class="flatpaper-note__chevron" aria-hidden="true"></span></summary><div class="flatpaper-note__body">{{ .Text }}</div></details>
+  {{- else -}}
+<div class="flatpaper-note flatpaper-note--{{ $type }}"><span class="flatpaper-note__icon" aria-hidden="true"></span><div class="flatpaper-note__body">{{ .Text }}</div></div>
+  {{- end -}}
+{{- else -}}
+<blockquote{{ with .Attributes.class }} class="{{ . }}"{{ end }}>{{ .Text }}</blockquote>
+{{- end -}}

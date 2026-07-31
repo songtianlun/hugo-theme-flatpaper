@@ -1,0 +1,41 @@
+{{- /*
+  Prev / page-count / next pager. Renders nothing for a single page of results.
+
+  Params: page, label (aria-label for the <nav>)
+*/ -}}
+{{- if in (slice "home" "section" "taxonomy" "term") .page.Kind -}}
+  {{- $label := .label -}}
+  {{- with .page.Paginator -}}
+    {{- if gt .TotalPages 1 -}}
+      {{- $prevLabel := partial "flatpaper/t" (slice "pagination.prev") -}}
+      {{- $nextLabel := partial "flatpaper/t" (slice "pagination.next") }}
+<nav class="pager" aria-label="{{ $label }}">
+  {{- with .Prev }}
+  <a class="pager-link pager-link--prev" href="{{ .URL }}">
+    {{ partial "flatpaper/icon" "arrow-left" }}
+    <span>{{ $prevLabel }}</span>
+  </a>
+  {{- else }}
+  <span class="pager-link pager-link--prev is-disabled" aria-disabled="true">
+    {{ partial "flatpaper/icon" "arrow-left" }}
+    <span>{{ $prevLabel }}</span>
+  </span>
+  {{- end }}
+
+  <span class="pager-pages">{{ .PageNumber }} / {{ .TotalPages }}</span>
+
+  {{- with .Next }}
+  <a class="pager-link pager-link--next" href="{{ .URL }}">
+    <span>{{ $nextLabel }}</span>
+    {{ partial "flatpaper/icon" "arrow-right" }}
+  </a>
+  {{- else }}
+  <span class="pager-link pager-link--next is-disabled" aria-disabled="true">
+    <span>{{ $nextLabel }}</span>
+    {{ partial "flatpaper/icon" "arrow-right" }}
+  </span>
+  {{- end }}
+</nav>
+    {{- end -}}
+  {{- end -}}
+{{- end -}}

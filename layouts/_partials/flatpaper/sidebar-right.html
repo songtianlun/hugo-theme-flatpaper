@@ -1,0 +1,174 @@
+{{- $page := . -}}
+{{- $isPost := partial "flatpaper/is-post" . -}}
+{{- $profile := site.Params.profile | default dict -}}
+{{- $nav := site.Params.nav | default dict -}}
+{{- $posts := partial "flatpaper/posts" . -}}
+{{- $categories := site.Taxonomies.categories -}}
+{{- $tags := site.Taxonomies.tags -}}
+
+{{- /* Site counters. A key may be absent (hidden), `true` (plain text) or a URL. */ -}}
+{{- $siteInfo := $profile.site_info -}}
+{{- $infoItems := slice -}}
+{{- range slice
+      (dict "key" "posts" "value" (len $posts) "label" (partial "flatpaper/t" (slice "common.posts")))
+      (dict "key" "categories" "value" (len $categories) "label" (partial "flatpaper/t" (slice "common.categories")))
+      (dict "key" "tags" "value" (len $tags) "label" (partial "flatpaper/t" (slice "common.tags"))) -}}
+  {{- $raw := "" -}}
+  {{- if eq $siteInfo true -}}
+    {{- $raw = true -}}
+  {{- else if reflect.IsMap $siteInfo -}}
+    {{- $raw = index $siteInfo .key -}}
+  {{- end -}}
+  {{- if reflect.IsMap $raw }}{{ $raw = $raw.link }}{{ end -}}
+  {{- if and (ne $raw nil) (ne $raw false) (ne $raw "") -}}
+    {{- $href := cond (eq $raw true) "" (partial "flatpaper/url" (dict "url" $raw)) -}}
+    {{- $infoItems = $infoItems | append (merge . (dict "href" $href)) -}}
+  {{- end -}}
+{{- end -}}
+
+<aside id="paper-sidebar-drawer" class="paper-sidebar paper-sidebar--right" aria-label="{{ partial "flatpaper/t" (slice "navigation.sidebar") }}">
+  <div class="drawer-toolbar" aria-label="{{ partial "flatpaper/t" (slice "navigation.sidebar_tools") }}">
+    <div class="drawer-accent-options" role="group" aria-label="{{ partial "flatpaper/t" (slice "colors.theme_color") }}">
+      {{- partial "flatpaper/accent-swatches" (dict "role" "group") }}
+    </div>
+    <button class="icon-button drawer-close js-sidebar-close" type="button" aria-label="{{ partial "flatpaper/t" (slice "navigation.close_sidebar") }}">
+      {{ partial "flatpaper/icon" "x" }}
+    </button>
+  </div>
+
+  <section class="side-card nav-card">
+    <nav class="site-nav-drawer" aria-label="{{ partial "flatpaper/t" (slice "navigation.mobile") }}">
+      {{- range site.Menus.main }}
+        {{- $active := partial "flatpaper/menu-active" (dict "page" $page "entry" .) }}
+        {{- range .Children }}
+          {{- if partial "flatpaper/menu-active" (dict "page" $page "entry" .) }}{{ $active = true }}{{ end }}
+        {{- end }}
+        {{- if .Children }}
+      <div class="drawer-nav-group{{ if $active }} is-open active{{ end }}">
+        <button class="drawer-nav-parent" type="button" aria-expanded="{{ cond $active "true" "false" }}">
+          {{- with .Params.icon }}{{ partial "flatpaper/icon" . }}{{ end }}
+          <span>{{ .Name }}</span>
+        </button>
+        <div class="drawer-nav-children">
+          {{- range .Children }}
+          <a class="{{ if partial "flatpaper/menu-active" (dict "page" $page "entry" .) }}active{{ end }}" href="{{ partial "flatpaper/url" (dict "url" (.URL | default "#")) }}">
+            {{- with .Params.icon }}{{ partial "flatpaper/icon" . }}{{ end }}
+            <span>{{ .Name }}</span>
+          </a>
+          {{- end }}
+        </div>
+      </div>
+        {{- else }}
+      <a class="{{ if $active }}active{{ end }}" href="{{ partial "flatpaper/url" (dict "url" (.URL | default "/")) }}">
+        {{- with .Params.icon }}{{ partial "flatpaper/icon" . }}{{ end }}
+        <span>{{ .Name }}</span>
+      </a>
+        {{- end }}
+      {{- end }}
+    </nav>
+  </section>
+
+  <section class="side-card profile-card">
+    {{- with $profile.avatar }}
+    <div class="avatar avatar--image{{ if eq $profile.avatar_shape "circle" }} avatar--circle{{ end }}">
+      <img src="{{ partial "flatpaper/url" (dict "url" . "kind" "image") }}" alt="{{ site.Params.author | default "" }}" loading="lazy" referrerpolicy="no-referrer">
+    </div>
+    {{- else }}
+    <div class="avatar" aria-hidden="true">
+      <span></span><i></i><em></em><b></b>
+    </div>
+    {{- end }}
+    <h3>{{ site.Params.author | default "FlatPaper" }}</h3>
+    {{- with $profile.role }}<p class="profile-role">{{ . }}</p>{{ end }}
+    <p>{{ $profile.bio | default (partial "flatpaper/t" (slice "profile.default_bio")) }}</p>
+    {{- if $infoItems }}
+    <div class="site-info" aria-label="{{ partial "flatpaper/t" (slice "navigation.site_info") }}">
+      {{- range $infoItems }}
+        {{- if .href }}
+      <a class="site-info__item" href="{{ .href }}">
+        <strong>{{ .value }}</strong>
+        <span>{{ .label }}</span>
+      </a>
+        {{- else }}
+      <div class="site-info__item">
+        <strong>{{ .value }}</strong>
+        <span>{{ .label }}</span>
+      </div>
+        {{- end }}
+      {{- end }}
+    </div>
+    {{- end }}
+    {{ partial "flatpaper/socials" (dict) }}
+  </section>
+
+  {{- if and $nav.enable $nav.menu }}
+  <section class="side-card brand-link-card" aria-label="{{ partial "flatpaper/t" (slice "navigation.site_links") }}">
+    {{- range $nav.menu }}
+    <div class="brand-link-group">
+      <div class="brand-link-title">{{ .title }}</div>
+      <div class="brand-link-list">
+        {{- range .item }}
+        <a href="{{ partial "flatpaper/safe-url" (dict "url" .link) }}" target="_blank" rel="noopener noreferrer">
+          {{- with .icon }}
+            {{- if hasPrefix (printf "%v" .) "http" }}
+          <img src="{{ partial "flatpaper/safe-url" (dict "url" . "kind" "image") }}" alt="" class="nav-img-icon" aria-hidden="true" />
+            {{- else }}
+          {{ partial "flatpaper/icon" . }}
+            {{- end }}
+          {{- end }}
+          <span>{{ .name }}</span>
+        </a>
+        {{- end }}
+      </div>
+    </div>
+    {{- end }}
+  </section>
+  {{- end }}
+
+  {{- if $isPost }}
+  <div class="post-sticky-stack">
+    <section class="side-card toc-card">
+      <header class="toc-card__head">
+        <h2>{{ partial "flatpaper/icon" "table-of-contents" }}{{ partial "flatpaper/t" (slice "toc.title") }}</h2>
+        {{- $expand := partial "flatpaper/t" (slice "toc.expand_all") }}
+        <button type="button" class="toc-toggle-all" data-action="toggle-toc" aria-pressed="false" aria-label="{{ $expand }}" title="{{ $expand }}">
+          {{ partial "flatpaper/icon" "chevron-down" }}
+        </button>
+      </header>
+      <div class="toc-content">
+        {{- $toc := partial "flatpaper/toc" . }}
+        {{- if $toc }}{{ $toc }}{{ else }}<p>{{ partial "flatpaper/t" (slice "toc.empty") }}</p>{{ end }}
+      </div>
+    </section>
+    {{ partial "flatpaper/latest-posts" . }}
+  </div>
+  {{- else }}
+  <section class="side-card categories-card">
+    <h2>{{ partial "flatpaper/icon" "folder" }}{{ partial "flatpaper/t" (slice "common.categories") }}</h2>
+    {{- range $index, $term := first 6 $categories.ByCount }}
+    <a href="{{ $term.Page.RelPermalink }}">
+      <span class="dot dot-{{ mod $index 4 }}"></span>
+      <strong>{{ $term.Page.Title }}</strong>
+      <em>{{ $term.Count }}</em>
+    </a>
+    {{- end }}
+  </section>
+
+  <section class="side-card tag-card">
+    <header class="tag-card__head">
+      <h2>{{ partial "flatpaper/icon" "flame" }}{{ partial "flatpaper/t" (slice "sidebar.hot_tags") }}</h2>
+      <a class="tag-card__more" href="{{ relURL "tags/" }}">
+        <span>{{ partial "flatpaper/t" (slice "common.view_all") }}</span>
+        {{ partial "flatpaper/icon" "arrow-right" }}
+      </a>
+    </header>
+    <div class="tag-cloud">
+      {{- range $index, $term := first 12 $tags.ByCount }}
+      <a class="tag-chip tag-chip-{{ mod $index 6 }}" href="{{ $term.Page.RelPermalink }}">{{ $term.Page.Title }}</a>
+      {{- end }}
+    </div>
+  </section>
+  {{- end }}
+
+  {{ partial "flatpaper/adsense-slot" (dict "name" "sidebar") }}
+</aside>

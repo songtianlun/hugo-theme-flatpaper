@@ -1,0 +1,54 @@
+{{- /*
+  Validated appearance options.
+
+  Every enum-style theme setting is normalized in one place, so a typo in the
+  site config degrades to the documented default instead of emitting a class
+  name nothing styles.
+
+  Returns: dict {accent, codeTheme, noteStyle, noteIcons, buttonStyle,
+                 tagStyle, linkStyle, background, tapeDisabled, strongAccent}
+*/ -}}
+{{- $accent := lower (printf "%v" (site.Params.color | default "green")) -}}
+{{- if not (in (slice "orange" "purple" "sakura" "blue" "pink" "green" "black") $accent) -}}
+  {{- $accent = "green" -}}
+{{- end -}}
+
+{{- $codeTheme := lower (printf "%v" ((site.Params.code | default dict).theme | default "dark")) -}}
+{{- if not (in (slice "dark" "sand" "light" "simple") $codeTheme) -}}
+  {{- $codeTheme = "dark" -}}
+{{- end -}}
+
+{{- $note := site.Params.note | default dict -}}
+{{- $noteStyle := lower (printf "%v" ($note.style | default "flat")) -}}
+{{- if not (in (slice "flat" "simple" "modern" "sticky" "disabled") $noteStyle) -}}
+  {{- $noteStyle = "flat" -}}
+{{- end -}}
+
+{{- $buttonStyle := lower (printf "%v" ((site.Params.buttons | default dict).style | default "circle")) -}}
+{{- if not (in (slice "circle" "tape") $buttonStyle) -}}
+  {{- $buttonStyle = "circle" -}}
+{{- end -}}
+
+{{- $tagStyle := cond (eq (lower (printf "%v" ((site.Params.tags | default dict).style | default "tape"))) "pill") "pill" "tape" -}}
+{{- $linkStyle := cond (eq (lower (printf "%v" ((site.Params.links | default dict).style | default "tape"))) "tape") "tape" "default" -}}
+
+{{- $background := lower (printf "%v" ((site.Params.background | default dict).style | default "default")) -}}
+{{- if not (in (slice "default" "grid" "line" "cross" "dotted") $background) -}}
+  {{- $background = "default" -}}
+{{- end -}}
+
+{{- $tape := site.Params.tape -}}
+{{- $tapeDisabled := or (eq $tape false) (and (reflect.IsMap $tape) (eq $tape.enable false)) -}}
+
+{{- return (dict
+  "accent" $accent
+  "codeTheme" $codeTheme
+  "noteStyle" $noteStyle
+  "noteIcons" (ne $note.icons false)
+  "buttonStyle" $buttonStyle
+  "tagStyle" $tagStyle
+  "linkStyle" $linkStyle
+  "background" $background
+  "tapeDisabled" $tapeDisabled
+  "strongAccent" (ne (site.Params.article | default dict).strong_accent false)
+) -}}

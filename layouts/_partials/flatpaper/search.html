@@ -1,0 +1,28 @@
+{{- /*
+  Search dialog.
+
+  The index is a standalone /flatpaper-search.json (see generated-assets),
+  fetched by main.js the first time the panel opens rather than inlined into
+  every page.
+*/ -}}
+{{- $title := partial "flatpaper/t" (slice "common.search_posts") -}}
+{{- $empty := partial "flatpaper/t" (slice "search.empty") -}}
+<div class="search-panel" aria-hidden="true" data-index-url="{{ relURL "flatpaper-search.json" }}">
+  <div class="search-backdrop js-search-close"></div>
+  <section class="search-dialog" role="dialog" aria-modal="true" aria-label="{{ $title }}">
+    <span class="tape tape--top-left" aria-hidden="true"></span>
+    <header class="search-head">
+      <h2><span class="green-dot"></span>{{ $title }}</h2>
+      <button class="icon-button js-search-close" type="button" aria-label="{{ partial "flatpaper/t" (slice "search.close") }}">
+        {{ partial "flatpaper/icon" "x" }}
+      </button>
+    </header>
+    <label class="search-field">
+      {{ partial "flatpaper/icon" "search" }}
+      <input id="flatpaper-search" class="search-input" type="search" placeholder="{{ partial "flatpaper/t" (slice "search.placeholder") }}" autocomplete="off">
+    </label>
+    <div class="search-results" data-empty="{{ $empty }}">
+      <p class="search-empty">{{ $empty }}</p>
+    </div>
+  </section>
+</div>

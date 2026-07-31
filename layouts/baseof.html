@@ -1,0 +1,79 @@
+{{- $opts := partialCached "flatpaper/options" site -}}
+{{- $isNotFound := eq .Kind "404" -}}
+{{- $isPost := partial "flatpaper/is-post" . -}}
+{{- /* Posts and standalone pages drop the random-posts rail and run two columns. */ -}}
+{{- $isTwoColumn := or .IsPage $isNotFound -}}
+{{- $fancybox := and (site.Params.fancybox | default dict).enable .IsPage (not $isNotFound) -}}
+{{- $hero := site.Params.home_hero | default dict -}}
+{{- /* The hero belongs to the first home page only. */ -}}
+{{- $heroEnabled := false -}}
+{{- if and .IsHome (eq $hero.enable true) -}}
+  {{- $heroEnabled = eq .Paginator.PageNumber 1 -}}
+{{- end -}}
+{{- $bodyClass := cond $isPost "is-post" (cond $isNotFound "is-404" (cond .IsHome "is-home" "is-list")) -}}
+<!doctype html>
+<html lang="{{ site.Language.LanguageCode | default site.Language.Lang }}"{{ if $fancybox }} data-fancybox-enabled="1"{{ end }}>
+<head>
+  {{- partial "flatpaper/head" . }}
+  {{- partial "flatpaper/google-analytics" . }}
+  {{- partial "flatpaper/umami" . }}
+  {{- partial "flatpaper/adsense" . }}
+  {{- partial "flatpaper/comments-sdk" . }}
+  {{- partial "flatpaper/fancybox" . }}
+  {{- range (site.Params.inject | default dict).head }}
+  {{ . | safeHTML }}
+  {{- end }}
+</head>
+<body
+  class="{{ $bodyClass }}{{ if $opts.tapeDisabled }} tape-disabled{{ end }}{{ if $heroEnabled }} has-home-hero is-hero-active{{ end }} tag-style-{{ $opts.tagStyle }} bg-style-{{ $opts.background }}"
+  data-default-accent="{{ $opts.accent }}"
+  data-code-theme="{{ $opts.codeTheme }}"
+  data-note-style="{{ $opts.noteStyle }}"
+  data-note-icons="{{ cond $opts.noteIcons "on" "off" }}"
+  data-button-style="{{ $opts.buttonStyle }}"
+  data-strong-accent="{{ cond $opts.strongAccent "on" "off" }}"
+>
+  {{- if eq $opts.background "default" }}
+  <div class="page-grain"></div>
+  {{- end }}
+  {{- /* Torn-paper edge filter, referenced by url(#paper-edge) in the stylesheet. */}}
+  <svg width="0" height="0" style="position:absolute;z-index:-1;" aria-hidden="true">
+    <defs>
+      <filter id="paper-edge" x="-5%" y="-5%" width="110%" height="110%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.04" result="noise" />
+        <feDisplacementMap in="SourceGraphic" in2="noise" scale="3" xChannelSelector="R" yChannelSelector="G" />
+      </filter>
+    </defs>
+  </svg>
+  {{- if $heroEnabled }}
+  {{ partial "flatpaper/home-hero" . }}
+  {{- end }}
+  {{ partial "flatpaper/header" . }}
+
+  <main{{ if $heroEnabled }} id="flatpaper-home-content"{{ end }} class="paper-shell {{ if $isTwoColumn }}paper-shell--article{{ end }}">
+    {{ partial "flatpaper/sidebar-right" . }}
+    <section class="paper-main">
+      {{ block "main" . }}{{ end }}
+      {{ partial "flatpaper/comments" . }}
+    </section>
+    {{- if not $isTwoColumn }}
+    {{ partial "flatpaper/sidebar-left" . }}
+    {{- end }}
+  </main>
+
+  <div class="sidebar-backdrop js-sidebar-close" aria-hidden="true"></div>
+
+  {{ partial "flatpaper/footer" . }}
+  {{ partial "flatpaper/search" . }}
+  {{- partialCached "flatpaper/generated-assets" . }}
+  <script>
+  window.FLATPAPER_I18N = {{ partialCached "flatpaper/i18n-data" site site.Language.Lang }};
+  </script>
+  {{- $js := resources.Get "js/main.js" }}
+  {{- if hugo.IsProduction }}{{ $js = $js | minify | fingerprint }}{{ end }}
+  <script src="{{ $js.RelPermalink }}"{{ with $js.Data.Integrity }} integrity="{{ . }}"{{ end }}></script>
+  {{- range (site.Params.inject | default dict).bottom }}
+  {{ . | safeHTML }}
+  {{- end }}
+</body>
+</html>

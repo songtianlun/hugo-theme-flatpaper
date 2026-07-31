@@ -1,0 +1,11 @@
+{{ define "main" }}
+{{- /* The archives page lists every post; any other section lists its own. */ -}}
+{{- $isArchive := in (slice "archives" "archive") (lower (printf "%v" .Type)) -}}
+{{- $posts := cond $isArchive (partial "flatpaper/posts" .) (.RegularPages.ByDate.Reverse) -}}
+{{- $title := .Title -}}
+{{- if and $isArchive (not $title) -}}
+  {{- $title = partial "flatpaper/t" (slice "archive.title") -}}
+{{- end -}}
+{{- $paginator := .Paginate $posts -}}
+{{ partial "flatpaper/archive-list" (dict "page" . "title" ($title | default (partial "flatpaper/t" (slice "archive.post_list"))) "posts" $paginator.Pages) }}
+{{ end }}

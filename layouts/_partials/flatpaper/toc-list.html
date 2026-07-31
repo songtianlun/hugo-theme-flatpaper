@@ -1,0 +1,45 @@
+{{- /*
+  Render a nested <ol> from a slice of heading fragments.
+
+  Built from .Fragments rather than .TableOfContents so the depth is fixed by
+  the theme (h2-h3, matching upstream) instead of depending on the site's
+  markup.tableOfContents config, and so the markup matches what the scrollspy
+  in main.js walks.
+
+  Params: headings, min, max
+  Returns: HTML string ("" when nothing is in range)
+*/ -}}
+{{- $min := .min -}}
+{{- $max := .max -}}
+{{- $nodes := .headings -}}
+
+{{- /* A single h1 (or any heading above `min`) shouldn't create a list level of
+       its own — pull its children up and start again. */ -}}
+{{- $needPromote := false -}}
+{{- range $nodes }}{{ if lt .Level $min }}{{ $needPromote = true }}{{ end }}{{ end -}}
+
+{{- $out := "" -}}
+{{- if $needPromote -}}
+  {{- $promoted := slice -}}
+  {{- range $nodes -}}
+    {{- if lt .Level $min -}}
+      {{- range .Headings }}{{ $promoted = $promoted | append . }}{{ end -}}
+    {{- else -}}
+      {{- $promoted = $promoted | append . -}}
+    {{- end -}}
+  {{- end -}}
+  {{- $out = partial "flatpaper/toc-list" (dict "headings" $promoted "min" $min "max" $max) -}}
+{{- else -}}
+  {{- $items := "" -}}
+  {{- range $nodes -}}
+    {{- if and .ID (ge .Level $min) (le .Level $max) -}}
+      {{- $child := "" -}}
+      {{- if and .Headings (lt .Level $max) -}}
+        {{- $child = partial "flatpaper/toc-list" (dict "headings" .Headings "min" $min "max" $max) -}}
+      {{- end -}}
+      {{- $items = printf `%s<li><a href="#%s">%s</a>%s</li>` $items .ID .Title $child -}}
+    {{- end -}}
+  {{- end -}}
+  {{- if $items }}{{ $out = printf "<ol>%s</ol>" $items }}{{ end -}}
+{{- end -}}
+{{- return $out -}}

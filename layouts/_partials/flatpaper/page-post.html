@@ -1,0 +1,120 @@
+{{- $page := . -}}
+{{- $topImg := partial "flatpaper/post-top-img" . -}}
+{{- $categories := .GetTerms "categories" -}}
+{{- $tags := .GetTerms "tags" -}}
+
+{{- /* Custom footer-bar entries (reward buttons and the like), split by side. */ -}}
+{{- $left := slice -}}
+{{- $right := slice -}}
+{{- range ((site.Params.reactions | default dict).custom | default slice) -}}
+  {{- if and (eq (lower (printf "%v" (.type | default "image"))) "image") .image -}}
+    {{- if eq (lower (printf "%v" (.align | default "right"))) "left" -}}
+      {{- $left = $left | append . -}}
+    {{- else -}}
+      {{- $right = $right | append . -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+
+{{- /* Prev / next follow the site's newest-first ordering: "previous" is the
+       newer post, matching how the archive reads top to bottom. */ -}}
+{{- $posts := partial "flatpaper/posts" . -}}
+{{- $index := -1 -}}
+{{- range $i, $p := $posts }}{{ if eq $p.RelPermalink $page.RelPermalink }}{{ $index = $i }}{{ end }}{{ end -}}
+{{- $newer := "" -}}
+{{- $older := "" -}}
+{{- if ge $index 0 -}}
+  {{- if gt $index 0 }}{{ $newer = index $posts (sub $index 1) }}{{ end -}}
+  {{- if lt $index (sub (len $posts) 1) }}{{ $older = index $posts (add $index 1) }}{{ end -}}
+{{- end -}}
+
+<div class="article-tape-wrap">
+<span class="tape tape--top-right" aria-hidden="true"></span>
+<article class="article-paper{{ if $topImg.src }} article-paper--with-top-img{{ end }}">
+  {{- with $topImg.src }}
+  <figure class="article-top-img" aria-label="{{ $page.Title }}">
+    <img src="{{ . }}" alt="" loading="eager" fetchpriority="high" referrerpolicy="no-referrer" draggable="false">
+  </figure>
+  {{- end }}
+  <header class="article-header">
+    {{- with $categories }}
+    <a class="label-pill" href="{{ (index . 0).RelPermalink }}">
+      {{ partial "flatpaper/icon" "folder" }}
+      {{ (index . 0).Title }}
+    </a>
+    {{- end }}
+    <h1>{{ .Title }}</h1>
+    <div class="meta-line meta-line--article">
+      <span class="meta-date">{{ partial "flatpaper/icon" "calendar" }}{{ .Date.Format "2006-01-02" }}</span>
+      {{- with $tags }}
+      <span class="meta-tags">
+        {{ partial "flatpaper/icon" "tag" }}
+        {{- range . }}<a class="meta-tag-link" href="{{ .RelPermalink }}">#{{ .Title }}</a>{{ end }}
+      </span>
+      {{- end }}
+    </div>
+  </header>
+
+  {{ partial "flatpaper/adsense-slot" (dict "name" "post_top") }}
+
+  <div class="article-content">
+    {{ .Content }}
+  </div>
+
+  <footer class="article-reactions">
+    <div class="reaction-group">
+      <button type="button" class="reaction reaction--comment" aria-label="{{ partial "flatpaper/t" (slice "post.scroll_to_comments") }}" data-action="scroll-to-comments">
+        {{ partial "flatpaper/icon" "message-circle" }}
+      </button>
+      <span class="reaction-label">{{ partial "flatpaper/t" (slice "common.comments") }}</span>
+      {{- range $left }}{{ partial "flatpaper/reaction-pop" (dict "item" .) }}{{ end }}
+    </div>
+    <div class="reaction-group reaction-group--right">
+      {{- range $right }}{{ partial "flatpaper/reaction-pop" (dict "item" .) }}{{ end }}
+      <button type="button" class="reaction reaction--share" aria-label="{{ partial "flatpaper/t" (slice "common.share") }}" data-action="share">
+        {{ partial "flatpaper/icon" "share-2" }}
+      </button>
+      <span class="reaction-label">{{ partial "flatpaper/t" (slice "common.share") }}</span>
+    </div>
+  </footer>
+
+  {{ partial "flatpaper/adsense-slot" (dict "name" "post_bottom") }}
+
+  <nav class="article-actions">
+    {{- $prevLabel := partial "flatpaper/t" (slice "post.previous") }}
+    {{- $nextLabel := partial "flatpaper/t" (slice "post.next") }}
+    {{- with $newer }}
+    <a class="article-action article-action--prev" href="{{ .RelPermalink }}">
+      {{ partial "flatpaper/icon" "arrow-left" }}
+      <span class="action-label">{{ $prevLabel }}</span>
+      <span class="action-title">{{ .Title }}</span>
+    </a>
+    {{- else }}
+    <span class="article-action article-action--prev is-disabled" aria-disabled="true">
+      {{ partial "flatpaper/icon" "arrow-left" }}
+      <span class="action-label">{{ $prevLabel }}</span>
+      <span class="action-title">{{ partial "flatpaper/t" (slice "post.no_previous") }}</span>
+    </span>
+    {{- end }}
+    {{- with $older }}
+    <a class="article-action article-action--next" href="{{ .RelPermalink }}">
+      <span class="action-label">{{ $nextLabel }}</span>
+      <span class="action-title">{{ .Title }}</span>
+      {{ partial "flatpaper/icon" "arrow-right" }}
+    </a>
+    {{- else }}
+    <span class="article-action article-action--next is-disabled" aria-disabled="true">
+      <span class="action-label">{{ $nextLabel }}</span>
+      <span class="action-title">{{ partial "flatpaper/t" (slice "post.no_next") }}</span>
+      {{ partial "flatpaper/icon" "arrow-right" }}
+    </span>
+    {{- end }}
+  </nav>
+</article>
+</div>
+
+<button type="button" class="back-to-top" data-action="scroll-to-top" aria-label="{{ partial "flatpaper/t" (slice "post.back_to_top") }}" hidden>
+  {{ partial "flatpaper/icon" "arrow-up" }}
+</button>
+
+{{ partial "flatpaper/related" (dict "page" . "posts" $posts) }}

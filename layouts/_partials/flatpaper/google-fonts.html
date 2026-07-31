@@ -1,0 +1,93 @@
+{{- /*
+  Google Fonts loader.
+
+  Emits up to three stylesheet links — an optional cut-down "text" subset, the
+  body families and the monospace families — and overrides --font-sans /
+  --font-mono so the loaded families actually take effect. `cdn` may point at a
+  mirror such as https://fonts.loli.net.
+*/ -}}
+{{- $g := site.Params.google_fonts | default dict -}}
+{{- if eq $g.enable true -}}
+
+  {{- /* Base URL: accept a bare domain, //host or a full URL; drop any /css2. */ -}}
+  {{- $base := trim (printf "%v" ($g.cdn | default $g.host | default $g.domain | default "https://fonts.googleapis.com")) " " -}}
+  {{- if not $base }}{{ $base = "https://fonts.googleapis.com" }}{{ end -}}
+  {{- if hasPrefix $base "//" }}{{ $base = printf "https:%s" $base }}{{ end -}}
+  {{- if not (findRE `^[a-zA-Z][a-zA-Z0-9+.\-]*://` $base 1) }}{{ $base = printf "https://%s" $base }}{{ end -}}
+  {{- if not (findRE `^https?://` $base 1) }}{{ $base = "" }}{{ end -}}
+  {{- $base = replaceRE `/+$` "" (replaceRE `(?i)/css2/*$` "" $base) -}}
+  {{- $origin := "" -}}
+  {{- with (urls.Parse $base) }}{{ $origin = printf "%s://%s" .Scheme .Host }}{{ end -}}
+
+  {{- $clean := slice -}}
+  {{- $lists := dict -}}
+  {{- range $key, $raw := dict
+        "text" ($g.text_font | default $g.textFont | default $g.text_fonts)
+        "sans" $g.fonts
+        "mono" ($g.mono | default $g.monospace) -}}
+    {{- $families := slice -}}
+    {{- $items := cond (eq (printf "%T" $raw) "string") (slice $raw) $raw -}}
+    {{- range ($items | default slice) -}}
+      {{- $name := trim (printf "%v" .) " " -}}
+      {{- if and $name (not (findRE `[<>{}]` $name 1)) -}}
+        {{- $families = $families | append $name -}}
+      {{- end -}}
+    {{- end -}}
+    {{- $lists = merge $lists (dict $key (uniq $families)) -}}
+  {{- end -}}
+
+  {{- $text := "" -}}
+  {{- with $g.text -}}
+    {{- if ne . false -}}
+      {{- $text = replaceRE `[\r\n\t]` "" (cond (reflect.IsSlice .) (delimit . "") (printf "%v" .)) -}}
+    {{- end -}}
+  {{- end -}}
+  {{- $hasSubset := and $text $lists.text -}}
+
+  {{- $hrefs := slice -}}
+  {{- range slice
+        (cond $hasSubset $lists.text slice)
+        $lists.sans
+        $lists.mono -}}
+    {{- if and $base . -}}
+      {{- $params := slice -}}
+      {{- range . }}{{ $params = $params | append (printf "family=%s" (replace (urlquery .) "%20" "+")) }}{{ end -}}
+      {{- /* The text subset is the only list that carries a `text=` filter. */ -}}
+      {{- if and $hasSubset (eq . $lists.text) }}{{ $params = $params | append (printf "text=%s" (urlquery $text)) }}{{ end -}}
+      {{- $params = $params | append "display=swap" -}}
+      {{- $hrefs = $hrefs | append (printf "%s/css2?%s" $base (delimit $params "&")) -}}
+    {{- end -}}
+  {{- end -}}
+  {{- $hrefs = uniq $hrefs -}}
+
+  {{- /* Font stacks. The subset family leads the body stack when configured. */ -}}
+  {{- $vars := slice -}}
+  {{- $sansStack := cond $hasSubset ($lists.text | append $lists.sans) $lists.sans -}}
+  {{- range slice
+        (dict "families" $sansStack "var" "--font-sans" "fallback" `"Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif`)
+        (dict "families" $lists.mono "var" "--font-mono" "fallback" `"JetBrains Mono", "Fira Code", ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", "Cascadia Code", monospace`) -}}
+    {{- if .families -}}
+      {{- $quoted := slice -}}
+      {{- range .families -}}
+        {{- $name := trim (index (split (printf "%v" .) ":") 0) " " -}}
+        {{- if $name }}{{ $quoted = $quoted | append (printf `"%s"` (replace $name `"` "")) }}{{ end -}}
+      {{- end -}}
+      {{- if $quoted }}{{ $vars = $vars | append (printf "%s: %s, %s;" .var (delimit $quoted ", ") .fallback) }}{{ end -}}
+    {{- end -}}
+  {{- end -}}
+
+  {{- if $hrefs }}
+    {{- if and (ne $g.preconnect false) $origin }}
+<link rel="preconnect" href="{{ $origin }}">
+      {{- if eq $origin "https://fonts.googleapis.com" }}
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+      {{- end }}
+    {{- end }}
+    {{- range $hrefs }}
+<link rel="stylesheet" href="{{ partial "flatpaper/safe-url" (dict "url" .) }}">
+    {{- end }}
+  {{- end }}
+  {{- with $vars }}
+<style>:root { {{ delimit . " " | safeCSS }} }</style>
+  {{- end }}
+{{- end -}}

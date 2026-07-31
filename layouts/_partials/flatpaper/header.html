@@ -1,0 +1,90 @@
+{{- $page := . -}}
+{{- $nav := site.Params.nav | default dict -}}
+<header class="site-header">
+  <button class="icon-button js-sidebar-toggle sidebar-toggle" type="button" aria-label="{{ partial "flatpaper/t" (slice "navigation.open_sidebar") }}" aria-controls="paper-sidebar-drawer" aria-expanded="false">
+    {{ partial "flatpaper/icon" "menu" }}
+  </button>
+
+  <div class="brand">
+    <div class="brand-mark-wrapper">
+      {{- if $nav.enable }}
+      <button class="brand-mark" type="button" aria-label="{{ partial "flatpaper/t" (slice "navigation.brand_menu") }}" aria-haspopup="true" aria-expanded="false" aria-controls="brand-nav-menu">
+        {{ partial "flatpaper/icon" "layout-grid" }}
+      </button>
+      <div class="brand-nav-menu" id="brand-nav-menu" role="menu">
+        {{- range $nav.menu }}
+        <div class="brand-nav-group">
+          <div class="brand-nav-title">{{ .title }}</div>
+          {{- range .item }}
+          <a role="menuitem" href="{{ partial "flatpaper/safe-url" (dict "url" .link) }}" target="_blank" rel="noopener noreferrer">
+            {{- with .icon }}
+              {{- if hasPrefix (printf "%v" .) "http" }}
+            <img src="{{ partial "flatpaper/safe-url" (dict "url" . "kind" "image") }}" alt="" class="nav-img-icon" aria-hidden="true" />
+              {{- else }}
+            {{ partial "flatpaper/icon" . }}
+              {{- end }}
+            {{- end }}
+            <span>{{ .name }}</span>
+          </a>
+          {{- end }}
+        </div>
+        {{- end }}
+      </div>
+      {{- else }}
+      <a class="brand-mark" href="{{ relURL "/" }}" aria-label="{{ partial "flatpaper/t" (slice "navigation.brand_home") }}">
+        {{ partial "flatpaper/icon" "layout-grid" }}
+      </a>
+      {{- end }}
+    </div>
+    <a class="brand-text" href="{{ relURL "/" }}">{{ site.Title | default "FlatPaper" }}</a>
+  </div>
+
+  <nav class="site-nav" aria-label="{{ partial "flatpaper/t" (slice "navigation.primary") }}">
+    {{- range site.Menus.main }}
+      {{- $active := partial "flatpaper/menu-active" (dict "page" $page "entry" .) }}
+      {{- range .Children }}
+        {{- if partial "flatpaper/menu-active" (dict "page" $page "entry" .) }}{{ $active = true }}{{ end }}
+      {{- end }}
+      {{- if .Children }}
+    <div class="site-nav-item has-children{{ if $active }} active{{ end }}">
+      <button class="site-nav-link site-nav-parent" type="button" aria-haspopup="true" aria-expanded="false">
+        {{- with .Params.icon }}{{ partial "flatpaper/icon" . }}{{ end }}
+        <span>{{ .Name }}</span>
+      </button>
+      <div class="site-nav-menu" role="menu">
+        {{- range .Children }}
+        <a role="menuitem" class="{{ if partial "flatpaper/menu-active" (dict "page" $page "entry" .) }}active{{ end }}" href="{{ partial "flatpaper/url" (dict "url" (.URL | default "#")) }}">
+          {{- with .Params.icon }}{{ partial "flatpaper/icon" . }}{{ end }}
+          <span>{{ .Name }}</span>
+        </a>
+        {{- end }}
+      </div>
+    </div>
+      {{- else }}
+    <a class="site-nav-link {{ if $active }}active{{ end }}" href="{{ partial "flatpaper/url" (dict "url" (.URL | default "/")) }}">
+      {{- with .Params.icon }}{{ partial "flatpaper/icon" . }}{{ end }}
+      <span>{{ .Name }}</span>
+    </a>
+      {{- end }}
+    {{- end }}
+  </nav>
+
+  <div class="header-tools">
+    <button class="icon-button js-search-open" type="button" aria-label="{{ partial "flatpaper/t" (slice "common.search_posts") }}">
+      {{ partial "flatpaper/icon" "search" }}
+    </button>
+    <div class="accent-picker">
+      {{- $colorLabel := partial "flatpaper/t" (slice "colors.choose_theme_color") }}
+      <button class="icon-button accent-toggle" type="button" aria-label="{{ $colorLabel }}" title="{{ $colorLabel }}" aria-haspopup="true" aria-expanded="false" aria-controls="accent-menu">
+        {{ partial "flatpaper/icon" "palette" }}
+      </button>
+      <div class="accent-menu" id="accent-menu" role="menu" aria-label="{{ partial "flatpaper/t" (slice "colors.theme_color") }}">
+        {{- partial "flatpaper/accent-swatches" (dict "role" "menu") }}
+      </div>
+    </div>
+    <button class="theme-toggle" type="button" aria-label="{{ partial "flatpaper/t" (slice "colors.toggle_color_mode") }}">
+      <span class="theme-icon theme-icon--sun">{{ partial "flatpaper/icon" "sun" }}</span>
+      <span class="theme-icon theme-icon--moon">{{ partial "flatpaper/icon" "moon" }}</span>
+    </button>
+  </div>
+</header>

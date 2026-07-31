@@ -1,0 +1,45 @@
+{{- /*
+  Comment section mount point and init call. The SDK <script>/<link> tags are
+  loaded once in <head> by comments-sdk.
+*/ -}}
+{{- if partial "flatpaper/comments-enabled" . -}}
+  {{- $sys := lower (printf "%v" (site.Params.comments | default "")) -}}
+  {{- $heading := partial "flatpaper/t" (slice "common.comments") -}}
+  {{- if eq $sys "twikoo" }}
+<section class="comments-section" aria-label="{{ $heading }}">
+  <header class="comments-section__head">
+    <h2>{{ partial "flatpaper/icon" "message-circle" }}{{ $heading }}</h2>
+  </header>
+  <div id="tcomment"></div>
+</section>
+<script>
+window.addEventListener('load', function () {
+  if (typeof twikoo === 'undefined') return;
+  twikoo.init({
+    envId: {{ (site.Params.twikoo | default dict).envId }},
+    el: '#tcomment'
+  });
+});
+</script>
+  {{- else if eq $sys "artalk" }}
+    {{- $ak := site.Params.artalk | default dict }}
+<section class="comments-section" aria-label="{{ $heading }}">
+  <header class="comments-section__head">
+    <h2>{{ partial "flatpaper/icon" "message-circle" }}{{ $heading }}</h2>
+  </header>
+  <div id="artalk-comments"></div>
+</section>
+<script>
+window.addEventListener('load', function () {
+  if (typeof Artalk === 'undefined' || typeof Artalk.init !== 'function') return;
+  Artalk.init({
+    el: '#artalk-comments',
+    pageKey: {{ .Permalink }},
+    pageTitle: {{ .Title | default "" }},
+    server: {{ $ak.server }},
+    site: {{ $ak.site | default "" }}
+  });
+});
+</script>
+  {{- end -}}
+{{- end -}}

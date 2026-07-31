@@ -1,0 +1,15 @@
+{{- /*
+  Plain-text card summary, capped at params.excerpt_length characters.
+
+  Uses the page's own summary — so a `<!--more-->` divider is respected — and
+  falls back to the body text.
+
+  Params: page, max (optional)
+  Returns: string
+*/ -}}
+{{- $max := int (.max | default site.Params.excerpt_length | default 96) -}}
+{{- $text := .page.Summary | plainify | htmlUnescape | replaceRE `\s+` " " | strings.TrimSpace -}}
+{{- if gt (len $text) $max -}}
+  {{- $text = printf "%s..." (substr $text 0 $max) -}}
+{{- end -}}
+{{- return $text -}}

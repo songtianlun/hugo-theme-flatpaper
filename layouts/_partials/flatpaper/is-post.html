@@ -1,0 +1,20 @@
+{{- /*
+  Whether this page is a blog post rather than a standalone page.
+
+  Matches how flatpaper/posts builds its collection, so routing, the body
+  class, the sidebar and the post list can never disagree about what a post is:
+  a regular page inside a section (or inside params.mainSections), whose type
+  isn't one of the layouts the theme routes separately.
+
+  Returns: bool
+*/ -}}
+{{- $standalone := slice "page" "links" "link" "guestbook" "friends-feed" "archives" "404" -}}
+{{- $isPost := false -}}
+{{- if and .IsPage (ne .Kind "404") (not (in $standalone .Type)) -}}
+  {{- with site.Params.mainSections -}}
+    {{- $isPost = in . $.Section -}}
+  {{- else -}}
+    {{- $isPost = ne $.Section "" -}}
+  {{- end -}}
+{{- end -}}
+{{- return $isPost -}}

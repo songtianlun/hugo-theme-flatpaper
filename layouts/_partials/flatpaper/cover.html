@@ -1,0 +1,35 @@
+{{- /*
+  Resolve a post's cover image.
+
+  Resolution order matches upstream: cover -> thumbnail -> image -> banner ->
+  the first <img> in the rendered body. When none of those exist the caller
+  gets the supplied fallback, flagged so the alt text can be left empty (a
+  decorative stand-in shouldn't describe the post).
+
+  Params: page, fallback (optional)
+  Returns: dict {src, raw, isFallback}
+*/ -}}
+{{- $page := .page -}}
+{{- $raw := "" -}}
+{{- range slice "cover" "thumbnail" "image" "banner" -}}
+  {{- if not $raw -}}
+    {{- with index $page.Params . -}}
+      {{- if eq (printf "%T" .) "string" }}{{ $raw = . }}{{ end -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- if not $raw -}}
+  {{- with index (findRESubmatch `<img[^>]+src=["']([^"'>]+)["']` $page.Content 1) 0 -}}
+    {{- $raw = index . 1 -}}
+  {{- end -}}
+{{- end -}}
+{{- $src := "" -}}
+{{- $isFallback := false -}}
+{{- if $raw -}}
+  {{- $src = partial "flatpaper/url" (dict "url" $raw "kind" "image") -}}
+{{- end -}}
+{{- if and (not $src) .fallback -}}
+  {{- $src = partial "flatpaper/url" (dict "url" .fallback "kind" "image") -}}
+  {{- $isFallback = ne $src "" -}}
+{{- end -}}
+{{- return (dict "src" $src "raw" $raw "isFallback" $isFallback) -}}

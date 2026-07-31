@@ -1,0 +1,4 @@
+{{ define "main" }}
+{{- $paginator := .Paginate .Pages.ByDate.Reverse -}}
+{{ partial "flatpaper/archive-list" (dict "page" . "title" .Title "posts" $paginator.Pages) }}
+{{ end }}

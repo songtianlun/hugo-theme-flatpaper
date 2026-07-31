@@ -1,0 +1,54 @@
+{{ define "main" }}
+{{- /* The overview page for a taxonomy: a card grid for categories, a weighted
+       cloud for tags. */ -}}
+{{- $isTags := eq .Data.Plural "tags" -}}
+{{- $topImg := partial "flatpaper/page-top-img" . -}}
+{{- /* Hugo titles an auto-generated taxonomy page "Tags"/"Categories"; prefer
+       the theme's translation unless the site supplied its own _index.md. */ -}}
+{{- $heading := partial "flatpaper/t" (slice (cond $isTags "common.tags" "common.categories")) -}}
+{{- if .File }}{{ $heading = .Title | default $heading }}{{ end -}}
+{{- $terms := .Data.Terms.ByCount -}}
+<section class="taxonomy-paper{{ if $topImg.src }} taxonomy-paper--with-top-img article-paper--with-top-img article-paper--page-top-img{{ end }}">
+  {{- if $topImg.src }}
+  {{ partial "flatpaper/top-img-figure" (dict "topImg" $topImg "label" $heading) }}
+  <header class="article-header">
+    <h1>{{ $heading }}</h1>
+  </header>
+  {{- else }}
+  <h1>{{ $heading }}</h1>
+  {{- end }}
+
+  {{- with .Content }}
+  <div class="article-content">{{ . }}</div>
+  {{- end }}
+
+  {{- if not $terms }}
+  <p class="empty-state">{{ partial "flatpaper/t" (slice (cond $isTags "taxonomy.empty_tags" "taxonomy.empty_categories")) }}</p>
+  {{- else if $isTags }}
+    {{- /* Bucket tags into four size tiers by post count. When every tag has
+           the same count they all land on tier 2, so nothing looks demoted. */ -}}
+    {{- $counts := slice }}{{ range $terms }}{{ $counts = $counts | append .Count }}{{ end }}
+    {{- $max := index (sort $counts "value" "desc") 0 }}
+    {{- $min := index (sort $counts "value" "asc") 0 }}
+  <div class="tag-cloud">
+    {{- range $index, $term := $terms }}
+      {{- $size := 2 }}
+      {{- if ne $max $min }}
+        {{- $size = add 1 (int (math.Round (div (mul 3.0 (float (sub $term.Count $min))) (float (sub $max $min))))) }}
+      {{- end }}
+    <a class="tag-chip tag-chip-{{ mod $index 6 }} tag-size-{{ $size }}" href="{{ $term.Page.RelPermalink }}">{{ $term.Page.Title }}</a>
+    {{- end }}
+  </div>
+  {{- else }}
+  <div class="taxonomy-grid">
+    {{- range $index, $term := $terms }}
+    <a class="taxonomy-card" href="{{ $term.Page.RelPermalink }}">
+      <span class="dot dot-{{ mod $index 4 }}"></span>
+      <strong>{{ $term.Page.Title }}</strong>
+      <em>{{ partial "flatpaper/t" (slice "taxonomy.category_count" $term.Count) }}</em>
+    </a>
+    {{- end }}
+  </div>
+  {{- end }}
+</section>
+{{ end }}

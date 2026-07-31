@@ -1,0 +1,16 @@
+{{- /*
+  Whether this page should render a comment section.
+
+  Requires all three: a supported system in params.comments, that system's
+  required setting filled in, and a page that hasn't opted out with
+  `comments = false` in its front matter. Comments live on posts and standalone
+  pages only — never on the 404.
+
+  Returns: bool
+*/ -}}
+{{- $sys := lower (printf "%v" (site.Params.comments | default "")) -}}
+{{- $isContentPage := and .IsPage (ne .Kind "404") (ne .Type "404") -}}
+{{- $configured := or
+    (and (eq $sys "twikoo") (site.Params.twikoo | default dict).envId)
+    (and (eq $sys "artalk") (site.Params.artalk | default dict).server) -}}
+{{- return (and $isContentPage (ne .Params.comments false) (ne $configured nil) (ne $configured false) (ne $configured "")) -}}

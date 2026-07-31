@@ -1,0 +1,20 @@
+{{- $cfg := site.Params.latest_posts | default dict -}}
+{{- $limit := int ($cfg.limit | default 5) -}}
+{{- if and $cfg.enable (gt $limit 0) -}}
+  {{- $posts := first $limit (where (partial "flatpaper/posts" .) "RelPermalink" "!=" .RelPermalink) -}}
+  {{- if $posts }}
+<section class="side-card recent-card latest-posts-card">
+  <h2>{{ partial "flatpaper/icon" "history" }}{{ partial "flatpaper/t" (slice "sidebar.latest_posts") }}</h2>
+  <ul class="recent-list">
+    {{- range $posts }}
+    <li>
+      <a class="recent-item" href="{{ .RelPermalink }}">
+        <strong>{{ .Title }}</strong>
+        <em>{{ .Date.Format "2006-01-02" }}</em>
+      </a>
+    </li>
+    {{- end }}
+  </ul>
+</section>
+  {{- end }}
+{{- end -}}

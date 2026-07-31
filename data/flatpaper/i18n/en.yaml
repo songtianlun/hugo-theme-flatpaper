@@ -1,0 +1,136 @@
+# FlatPaper UI strings: flat, dotted keys.
+# Read by the `flatpaper/t` partial and shipped to the browser as
+# window.FLATPAPER_I18N, which main.js looks up by the same key.
+
+common.posts: Posts
+common.categories: Categories
+common.tags: Tags
+common.comments: Comments
+common.share: Share
+common.page: Page
+common.archive: Archive
+common.post_list: Posts
+common.search_posts: Search posts
+common.random_posts: Random posts
+common.reward: Reward
+common.view_all: View all
+pagination.prev: Previous
+pagination.next: Next
+pagination.post_pager: Post pagination
+pagination.archive_pager: Archive pagination
+index.featured: Featured posts
+index.pinned: Pinned
+index.read_more: Read more
+index.previous_slide: Previous slide
+index.next_slide: Next slide
+index.carousel_pagination: Carousel pagination
+index.carousel_slide: Slide %d
+index.latest_posts: Latest posts
+index.empty_posts: No posts yet. Create your first post and the latest content will appear here.
+archive.title: Archive
+archive.post_list: Posts
+taxonomy.category_count: '%d posts'
+taxonomy.empty_categories: No categories yet.
+taxonomy.empty_tags: No tags yet.
+links.label: Friends
+links.title: Friend links
+links.empty_data: Could not load friend link data. Make sure source/_data/links.yml exists and run hexo clean.
+links.rss_label: '%s''s RSS'
+friends_feed.label: Circle
+friends_feed.title: Friend circle
+friends_feed.loading: Loading friend updates...
+friends_feed.missing_url: No all.json URL configured.
+friends_feed.load_failed: Failed to load friend updates. Try again later.
+friends_feed.empty: No friend articles have been fetched yet.
+friends_feed.load_more: Load more
+friends_feed.updated_at: Updated at %s
+friends_feed.friend_count: '%d friends'
+friends_feed.active_count: '%d active'
+friends_feed.article_count: '%d articles'
+friends_feed.unknown_author: Unknown site
+friends_feed.date_unknown: Unknown time
+guestbook.label: Guestbook
+guestbook.title: Guestbook
+guestbook.loading: Unrolling the message wall...
+guestbook.missing_config: 'The wall needs a comment system: set comments: twikoo (with envId) or comments: artalk (with server) in the theme config.'
+guestbook.load_failed: Failed to load messages. Try again later.
+guestbook.empty: The wall is still empty — stick the first note!
+guestbook.load_more: Show more messages
+guestbook.total_count: '%d messages in total'
+guestbook.latest_note: Showing the latest %d on the wall
+guestbook.jump_to_comment: View original comment
+guestbook.sort_time: View latest
+guestbook.sort_random: Random order
+guestbook.anonymous: Anonymous
+guestbook.write_hint: Leave a message below; it lands on the wall after a refresh
+post.scroll_to_comments: Jump to comments
+post.previous: Previous
+post.next: Next
+post.no_previous: No earlier posts
+post.no_next: This is the latest post
+post.back_to_top: Back to top
+post.related_posts: Related posts
+post.view_more: View more
+not_found.label: Page missing
+not_found.title: Page not found
+not_found.text: This address may have moved, been deleted, or never existed.
+not_found.home: Back home
+not_found.search: Search posts
+search.placeholder: Type keywords, press Esc to close
+search.empty: Type keywords to search matching posts
+search.loading: Loading search index...
+search.load_failed: Failed to load the search index. Reopen search and try again.
+search.no_result: No posts found for "%s"
+search.close: Close search
+code.copy: Copy code
+code.collapse: Collapse code
+code.expand: Expand code
+heading.anchor: 'Link to this section: %s'
+head.tag: 'Tag: %s'
+head.category: 'Category: %s'
+head.archive: Archive
+head.archive_with_date: 'Archive: %s'
+head.page_number: Page %d
+navigation.primary: Primary navigation
+navigation.mobile: Mobile navigation
+navigation.brand_home: FlatPaper home
+navigation.brand_menu: Open site navigation
+navigation.open_sidebar: Open sidebar
+navigation.close_sidebar: Close sidebar
+navigation.sidebar: Sidebar
+navigation.sidebar_tools: Sidebar tools
+navigation.site_links: Site links
+navigation.site_info: Site information
+colors.choose_theme_color: Choose theme color
+colors.theme_color: Theme color
+colors.toggle_color_mode: Toggle color mode
+colors.green: Green
+colors.purple: Purple
+colors.pink: Pink
+colors.sakura: Sakura pink
+colors.blue: Blue
+colors.orange: Orange
+colors.black: Black
+profile.default_bio: Loves life, code, and sharing notes from both.
+welcome.cta: Start reading
+welcome.title: Welcome to FlatPaper
+welcome.text: A blog theme focused on content and a calm reading experience.
+home_hero.label: Home opening
+home_hero.enter: Start reading
+home_hero.note: Today
+home_hero.default_subtitle: Daily notes
+home_hero.nav_links: Hero navigation
+home_hero.profile_links: Profile links
+home_hero.tools: Hero tools
+home_hero.shuffle_stickers: Shuffle stickers
+home_hero.link: Link
+home_hero.sticker_image: Sticker image
+home_hero.visit_confirm: Visit %s?
+home_hero.visit: Visit
+home_hero.cancel: Cancel
+toc.title: Table of contents
+toc.empty: The table of contents is generated from post headings.
+toc.expand_all: Expand all headings
+toc.collapse_all: Collapse headings
+sidebar.hot_tags: Popular tags
+sidebar.latest_posts: Latest posts

@@ -1,0 +1,94 @@
+{{ define "main" }}
+{{- $allPosts := partial "flatpaper/posts" . -}}
+{{- $paginator := .Paginate $allPosts -}}
+{{- $isFirstPage := eq $paginator.PageNumber 1 -}}
+
+{{- /* Featured posts are pinned on page 1 only, matched by slug, path or title. */ -}}
+{{- $featured := slice -}}
+{{- if $isFirstPage -}}
+  {{- $keys := site.Params.featured -}}
+  {{- if and $keys (not (reflect.IsSlice $keys)) }}{{ $keys = slice $keys }}{{ end -}}
+  {{- range first 4 ($keys | default slice) -}}
+    {{- $key := lower (trim (printf "%v" .) "/") -}}
+    {{- if $key -}}
+      {{- range $allPosts -}}
+        {{- if lt (len $featured) 4 -}}
+          {{- $path := lower (trim .RelPermalink "/") -}}
+          {{- $slug := lower (path.BaseName .Path) -}}
+          {{- $match := or (eq $slug $key) (eq (lower .Title) $key) (eq $path $key) (hasSuffix $path (printf "/%s" $key)) -}}
+          {{- if and $match (not (in $featured .)) }}{{ $featured = $featured | append . }}{{ end -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- $autoplay := int (site.Params.featured_autoplay | default 5000) -}}
+{{- $zigzag := ne site.Params.featured_image_zigzag false -}}
+
+{{- if $featured }}
+<section
+  class="featured-carousel{{ if gt (len $featured) 1 }} has-multiple{{ end }}"
+  data-autoplay="{{ $autoplay }}"
+  aria-label="{{ partial "flatpaper/t" (slice "index.featured") }}"
+>
+  <div class="featured-track">
+    {{- range $idx, $post := $featured }}
+    <article class="featured-paper{{ if eq $idx 0 }} is-active{{ end }}" data-index="{{ $idx }}">
+      <span class="tape tape--top-center" aria-hidden="true"></span>
+      <div class="featured-copy">
+        <span class="label-pill">{{ partial "flatpaper/t" (slice "index.pinned") }}</span>
+        <h1><a href="{{ $post.RelPermalink }}">{{ $post.Title }}</a></h1>
+        <p>{{ partial "flatpaper/summary" (dict "page" $post) }}</p>
+        <div class="meta-line">
+          <span class="meta-date">{{ partial "flatpaper/icon" "calendar" }}{{ $post.Date.Format "2006-01-02" }}</span>
+          {{- with $post.GetTerms "categories" }}
+          <span class="meta-cat">
+            {{ partial "flatpaper/icon" "folder" }}
+            <a class="meta-cat-link" href="{{ (index . 0).RelPermalink }}">{{ (index . 0).Title }}</a>
+          </span>
+          {{- end }}
+          <a class="read-more" href="{{ $post.RelPermalink }}"><span>{{ partial "flatpaper/t" (slice "index.read_more") }}</span>{{ partial "flatpaper/icon" "arrow-right" }}</a>
+        </div>
+      </div>
+      <div class="featured-thumb{{ if $zigzag }} featured-thumb--zigzag{{ end }}">
+        {{ partial "flatpaper/thumbnail" (dict "page" $post "index" $idx "large" true) }}
+      </div>
+    </article>
+    {{- end }}
+
+    {{- if gt (len $featured) 1 }}
+    <button type="button" class="carousel-arrow carousel-prev" aria-label="{{ partial "flatpaper/t" (slice "index.previous_slide") }}">
+      {{ partial "flatpaper/icon" "chevron-left" }}
+    </button>
+    <button type="button" class="carousel-arrow carousel-next" aria-label="{{ partial "flatpaper/t" (slice "index.next_slide") }}">
+      {{ partial "flatpaper/icon" "chevron-right" }}
+    </button>
+    <div class="carousel-dots" role="group" aria-label="{{ partial "flatpaper/t" (slice "index.carousel_pagination") }}">
+      {{- range $idx, $post := $featured }}
+      <button type="button" class="carousel-dot{{ if eq $idx 0 }} is-active{{ end }}" data-index="{{ $idx }}" aria-label="{{ partial "flatpaper/t" (slice "index.carousel_slide" (add $idx 1)) }}"></button>
+      {{- end }}
+    </div>
+    {{- end }}
+  </div>
+</section>
+
+<section class="section-head">
+  <h2>{{ partial "flatpaper/icon" "history" }}{{ partial "flatpaper/t" (slice "index.latest_posts") }}</h2>
+</section>
+{{- end }}
+
+{{- with $paginator.Pages }}
+<div class="post-list">
+  {{- range $index, $post := . }}
+  {{ partial "flatpaper/post-card" (dict "page" $post "index" $index) }}
+  {{- end }}
+</div>
+{{- else }}
+<section class="empty-paper">
+  <h1>FlatPaper</h1>
+  <p>{{ partial "flatpaper/t" (slice "index.empty_posts") }}</p>
+</section>
+{{- end }}
+
+{{ partial "flatpaper/pager" (dict "page" . "label" (partial "flatpaper/t" (slice "pagination.post_pager"))) }}
+{{ end }}

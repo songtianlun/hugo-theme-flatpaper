@@ -1,0 +1,53 @@
+{{- /*
+  Every icon name the site can reference, used to build the /icons.svg sprite.
+
+  The registries hold thousands of glyphs, so the sprite only carries the ones
+  actually reachable: the theme's own built-in set, plus whatever the site
+  config points at (menus, brand links, socials, article reactions).
+
+  Returns: []string
+*/ -}}
+{{- $names := slice
+  "layout-grid" "home" "archive" "link" "user" "search" "x" "close"
+  "sun" "moon" "palette" "github" "twitter" "mail" "email" "rss"
+  "atom" "heart" "message-circle" "message-square" "share-2" "calendar"
+  "clock" "shuffle" "flame" "history" "table-of-contents" "list-tree"
+  "folder" "tag" "eye" "arrow-right" "arrow-left" "arrow-up"
+  "chevron-right" "chevron-left" "chevron-down" "chevron-up" "send"
+  "menu" "panel-left" "leaf" "aperture" "compass" "users" "radio"
+  "hash" "gift" "alipay" "weixin" "paypal" "x-twitter" "steam"
+  "bilibili" "youtube" "facebook" "instagram" "telegram" "weibo" -}}
+
+{{- /* Main navigation (Hugo menus), including one level of children. */ -}}
+{{- range site.Menus.main -}}
+  {{- with .Params.icon }}{{ $names = $names | append (printf "%v" .) }}{{ end -}}
+  {{- range .Children -}}
+    {{- with .Params.icon }}{{ $names = $names | append (printf "%v" .) }}{{ end -}}
+  {{- end -}}
+{{- end -}}
+
+{{- /* Brandmark dropdown groups. */ -}}
+{{- range (site.Params.nav | default dict).menu -}}
+  {{- range .item -}}
+    {{- with .icon }}{{ $names = $names | append (printf "%v" .) }}{{ end -}}
+  {{- end -}}
+{{- end -}}
+
+{{- /* Social links: the entry's own icon, else the key name. */ -}}
+{{- $socialAliases := dict "x" "x-twitter" "email" "mail" -}}
+{{- range $group := slice (site.Params.profile | default dict).social (site.Params.home_hero | default dict).social -}}
+  {{- range $key, $entry := ($group | default dict) -}}
+    {{- if and (reflect.IsMap $entry) $entry.icon -}}
+      {{- $names = $names | append (printf "%v" $entry.icon) -}}
+    {{- else -}}
+      {{- $names = $names | append (index $socialAliases (lower $key) | default $key) -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+
+{{- /* Custom article reactions. */ -}}
+{{- range (site.Params.reactions | default dict).custom -}}
+  {{- with .icon }}{{ $names = $names | append (printf "%v" .) }}{{ end -}}
+{{- end -}}
+
+{{- return (uniq $names) -}}

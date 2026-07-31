@@ -1,0 +1,51 @@
+{{- /*
+  Normalize the configured social links into a render-ready list.
+
+  Accepts either a table keyed by name (entries come out sorted by key) or an
+  array of tables, which preserves the order you wrote them in:
+
+      [params.profile.social]
+        GitHub = "https://github.com/yourname"
+
+      [[params.profile.social]]
+        name = "GitHub"
+        url = "https://github.com/yourname"
+
+  Params: the raw `social` value
+  Returns: []dict {href, label, tooltip, icon, svg}
+*/ -}}
+{{- $iconMap := dict
+  "github" "github" "twitter" "twitter" "x" "x-twitter"
+  "email" "mail" "mail" "mail" "rss" "rss"
+  "steam" "steam" "bilibili" "bilibili" "youtube" "youtube"
+  "facebook" "facebook" "instagram" "instagram"
+  "telegram" "telegram" "weibo" "weibo" -}}
+{{- $raw := . | default dict -}}
+{{- $pairs := slice -}}
+{{- if reflect.IsSlice $raw -}}
+  {{- range $raw -}}
+    {{- $pairs = $pairs | append (dict "key" (.name | default .title | default "") "value" .) -}}
+  {{- end -}}
+{{- else -}}
+  {{- range $key, $value := $raw -}}
+    {{- $pairs = $pairs | append (dict "key" $key "value" $value) -}}
+  {{- end -}}
+{{- end -}}
+
+{{- $entries := slice -}}
+{{- range $pairs -}}
+  {{- $key := .key -}}
+  {{- $entry := cond (reflect.IsMap .value) .value (dict "url" .value) -}}
+  {{- $href := $entry.url | default $entry.href | default "" -}}
+  {{- if $href -}}
+    {{- $label := $entry.label | default $entry.name | default $entry.title | default $key -}}
+    {{- $icon := $entry.icon | default (index $iconMap (lower $key)) | default "send" -}}
+    {{- $entries = $entries | append (dict
+        "href" (partial "flatpaper/safe-url" (dict "url" $href))
+        "label" $label
+        "tooltip" ($entry.tooltip | default $label)
+        "icon" $icon
+        "svg" ($entry.svg | default "")) -}}
+  {{- end -}}
+{{- end -}}
+{{- return $entries -}}

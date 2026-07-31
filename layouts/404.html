@@ -1,0 +1,32 @@
+{{ define "main" }}
+{{- $topImg := partial "flatpaper/page-top-img" . -}}
+{{- /* Hugo titles the built-in 404 "404 Page not found"; prefer the theme's
+       translation unless the site supplied its own content/404.md. */ -}}
+{{- $title := partial "flatpaper/t" (slice "not_found.title") -}}
+{{- if .File }}{{ $title = .Title | default $title }}{{ end -}}
+<div class="article-tape-wrap not-found-wrap">
+<span class="tape tape--top-right" aria-hidden="true"></span>
+<article class="article-paper not-found-paper{{ if $topImg.src }} article-paper--with-top-img article-paper--page-top-img{{ end }}">
+  {{ partial "flatpaper/top-img-figure" (dict "topImg" $topImg "label" $title) }}
+  <header class="article-header not-found-header">
+    <span class="label-pill">{{ partial "flatpaper/t" (slice "not_found.label") }}</span>
+    <p class="not-found-code" aria-hidden="true">404</p>
+    <h1>{{ $title }}</h1>
+    <p class="not-found-lead">{{ .Description | default (partial "flatpaper/t" (slice "not_found.text")) }}</p>
+  </header>
+  {{- with .Content }}
+  <div class="article-content not-found-content">{{ . }}</div>
+  {{- end }}
+  <div class="not-found-actions">
+    <a class="not-found-action" href="{{ relURL "/" }}">
+      {{ partial "flatpaper/icon" "home" }}
+      <span>{{ partial "flatpaper/t" (slice "not_found.home") }}</span>
+    </a>
+    <button type="button" class="not-found-action js-search-open">
+      {{ partial "flatpaper/icon" "search" }}
+      <span>{{ partial "flatpaper/t" (slice "not_found.search") }}</span>
+    </button>
+  </div>
+</article>
+</div>
+{{ end }}

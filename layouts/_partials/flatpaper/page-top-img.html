@@ -1,0 +1,22 @@
+{{- /*
+  Hero image for a standalone page.
+
+  Unlike posts, pages never fall back to cover fields: the image shows only
+  when that page's own front matter sets `top_img`.
+
+  Returns: dict {src, raw, source, disabled}
+*/ -}}
+{{- $topImg := .Params.top_img -}}
+{{- $result := dict "src" "" "raw" "" "source" "" "disabled" false -}}
+{{- if ne $topImg nil -}}
+  {{- if or (eq $topImg false) (eq (lower (printf "%v" $topImg)) "false") -}}
+    {{- $result = dict "src" "" "raw" "" "source" "top_img" "disabled" true -}}
+  {{- else if and (eq (printf "%T" $topImg) "string") (trim $topImg " ") -}}
+    {{- $result = dict
+        "src" (partial "flatpaper/url" (dict "url" $topImg "kind" "image"))
+        "raw" $topImg "source" "top_img" "disabled" false -}}
+  {{- else -}}
+    {{- $result = dict "src" "" "raw" $topImg "source" "top_img" "disabled" false -}}
+  {{- end -}}
+{{- end -}}
+{{- return $result -}}

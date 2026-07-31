@@ -1,0 +1,41 @@
+{{- /*
+  Callout block.
+
+      {{< note warning >}}
+      Body **markdown** works here.
+      {{< /note >}}
+
+      {{< note tip "Heads up" >}}
+      With a title, the note becomes a collapsible <details>.
+      {{< /note >}}
+
+  Types: default, primary, success, info, warning, danger
+  (tip / note / caution / important are accepted as aliases).
+
+  Appearance is set globally by params.note.style.
+*/ -}}
+{{- $types := slice "default" "primary" "success" "info" "warning" "danger" -}}
+{{- $aliases := dict "tip" "success" "note" "info" "caution" "warning" "important" "primary" "error" "danger" -}}
+{{- $type := "default" -}}
+{{- $title := "" -}}
+{{- $args := slice -}}
+{{- range (seq 0 8) -}}
+  {{- with $.Get . }}{{ $args = $args | append (printf "%v" .) }}{{ end -}}
+{{- end -}}
+{{- with $.Get "type" }}{{ $args = slice (printf "%v" .) }}{{ end -}}
+{{- if $args -}}
+  {{- $first := lower (index $args 0) -}}
+  {{- $resolved := index $aliases $first | default (cond (in $types $first) $first "") -}}
+  {{- if $resolved -}}
+    {{- $type = $resolved -}}
+    {{- $args = after 1 $args -}}
+  {{- end -}}
+  {{- $title = trim (delimit $args " ") " " -}}
+{{- end -}}
+{{- with $.Get "title" }}{{ $title = printf "%v" . }}{{ end -}}
+{{- $body := strings.TrimSpace (.Inner | .Page.RenderString (dict "display" "block")) | safeHTML -}}
+{{- if $title -}}
+<details class="flatpaper-note flatpaper-note--{{ $type }}"><summary class="flatpaper-note__title"><span class="flatpaper-note__icon" aria-hidden="true"></span><span class="flatpaper-note__label">{{ $title }}</span><span class="flatpaper-note__chevron" aria-hidden="true"></span></summary><div class="flatpaper-note__body">{{ $body }}</div></details>
+{{- else -}}
+<div class="flatpaper-note flatpaper-note--{{ $type }}"><span class="flatpaper-note__icon" aria-hidden="true"></span><div class="flatpaper-note__body">{{ $body }}</div></div>
+{{- end -}}

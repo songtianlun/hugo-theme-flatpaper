@@ -1,0 +1,26 @@
+{{- /*
+  Comment-system SDK tags.
+
+  Only emitted on pages that actually mount a comment section, so index and
+  taxonomy pages don't pay for a CDN round trip. Both CDN URLs pass through
+  safe-url to block javascript: / data: if a site mis-configures them.
+*/ -}}
+{{- if partial "flatpaper/comments-enabled" . -}}
+  {{- $sys := lower (printf "%v" (site.Params.comments | default "")) -}}
+  {{- if eq $sys "twikoo" -}}
+    {{- $cdn := partial "flatpaper/safe-url" (dict "url" ((site.Params.twikoo | default dict).cdn | default "https://cdn.jsdelivr.net/npm/twikoo@1.7.9/dist/twikoo.all.min.js")) -}}
+    {{- if ne $cdn "#" }}
+<script defer src="{{ $cdn }}"></script>
+    {{- end }}
+  {{- else if eq $sys "artalk" -}}
+    {{- $ak := site.Params.artalk | default dict -}}
+    {{- $css := partial "flatpaper/safe-url" (dict "url" ($ak.cdn_css | default "https://cdn.jsdelivr.net/npm/artalk@2.9.1/dist/Artalk.css")) -}}
+    {{- $js := partial "flatpaper/safe-url" (dict "url" ($ak.cdn_js | default "https://cdn.jsdelivr.net/npm/artalk@2.9.1/dist/Artalk.js")) -}}
+    {{- if ne $css "#" }}
+<link rel="stylesheet" href="{{ $css }}">
+    {{- end }}
+    {{- if ne $js "#" }}
+<script defer src="{{ $js }}"></script>
+    {{- end }}
+  {{- end -}}
+{{- end -}}

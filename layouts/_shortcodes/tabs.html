@@ -1,0 +1,46 @@
+{{- /*
+  Tabbed block.
+
+      {{< tabs "Install" >}}
+      {{< tab "npm" >}}
+      npm install
+      {{< /tab >}}
+      {{< tab "pnpm" >}}
+      pnpm add
+      {{< /tab >}}
+      {{< /tabs >}}
+
+  The second positional argument (or `active=`) picks the tab that starts open,
+  1-based. Pass -1 to start with every panel collapsed.
+
+  Panels are collected by the inner {{< tab >}} shortcodes through the page
+  store; see tab.html for why they are already there when this runs.
+*/ -}}
+{{- $uid := partial "flatpaper/uid" . -}}
+{{- $id := printf "tabs-%s" $uid -}}
+{{- $title := strings.TrimSpace (printf "%v" (.Get 0 | default (.Get "title") | default "Tabs")) -}}
+{{- if not $title }}{{ $title = "Tabs" }}{{ end -}}
+{{- $active := int (.Get 1 | default (.Get "active") | default 1) -}}
+
+{{- $intro := strings.TrimSpace (.Inner | .Page.RenderString (dict "display" "block")) -}}
+{{- $tabs := .Page.Store.Get (printf "flatpaperTabs-%s" $uid) | default slice -}}
+
+{{- $collapsed := eq $active -1 -}}
+{{- $activeIdx := -1 -}}
+{{- if and (not $collapsed) $tabs -}}
+  {{- $activeIdx = sub $active 1 -}}
+  {{- if lt $activeIdx 0 }}{{ $activeIdx = 0 }}{{ end -}}
+  {{- if ge $activeIdx (len $tabs) }}{{ $activeIdx = sub (len $tabs) 1 }}{{ end -}}
+{{- end -}}
+
+{{- $nav := "" -}}
+{{- $panels := "" -}}
+{{- range $i, $tab := $tabs -}}
+  {{- $isActive := eq $i $activeIdx -}}
+  {{- $label := $tab.name | default (printf "%s %d" $title (add $i 1)) -}}
+  {{- $nav = printf `%s<button type="button" role="tab" id="%s-tab-%d" aria-controls="%s-panel-%d" aria-selected="%s" class="flatpaper-tabs__nav-item%s" data-index="%d">%s</button>`
+      $nav $id $i $id $i (cond $isActive "true" "false") (cond $isActive " is-active" "") $i (htmlEscape $label) -}}
+  {{- $panels = printf `%s<section role="tabpanel" id="%s-panel-%d" aria-labelledby="%s-tab-%d" class="flatpaper-tabs__panel%s" data-index="%d"%s>%s</section>`
+      $panels $id $i $id $i (cond $isActive " is-active" "") $i (cond $isActive "" " hidden") $tab.body -}}
+{{- end -}}
+<div class="flatpaper-tabs{{ if $collapsed }} is-collapsible{{ end }}">{{ with $intro }}<div class="flatpaper-tabs__intro">{{ . | safeHTML }}</div>{{ end }}<div class="flatpaper-tabs__nav" role="tablist">{{ $nav | safeHTML }}</div><div class="flatpaper-tabs__panels">{{ $panels | safeHTML }}</div></div>

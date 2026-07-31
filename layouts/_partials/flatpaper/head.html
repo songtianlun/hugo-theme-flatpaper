@@ -1,0 +1,143 @@
+{{- $accent := (partialCached "flatpaper/options" site).accent -}}
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f7f3e9" data-flatpaper-theme-color>
+{{- $siteTitle := site.Title | default "FlatPaper" -}}
+{{- $lang := (partialCached "flatpaper/i18n-data" site site.Language.Lang).language -}}
+
+{{- /* ---- Title ---- */ -}}
+{{- $parts := slice -}}
+{{- if eq .Kind "term" -}}
+  {{- $key := cond (eq .Data.Plural "categories") "head.category" "head.tag" -}}
+  {{- $parts = $parts | append (partial "flatpaper/t" (slice $key .Title)) -}}
+{{- else if and .Title (not .IsHome) -}}
+  {{- $parts = $parts | append .Title -}}
+{{- end -}}
+{{- /* .Paginator only exists on paginatable kinds; asking a regular page errors. */ -}}
+{{- $pageNumber := 1 -}}
+{{- if in (slice "home" "section" "taxonomy" "term") .Kind -}}
+  {{- with .Paginator }}{{ $pageNumber = .PageNumber }}{{ end -}}
+{{- end -}}
+{{- if gt $pageNumber 1 -}}
+  {{- $parts = $parts | append (partial "flatpaper/t" (slice "head.page_number" $pageNumber)) -}}
+{{- end -}}
+{{- $fullTitle := cond (gt (len $parts) 0) (printf "%s | %s" (delimit $parts " · ") $siteTitle) $siteTitle -}}
+
+{{- /* ---- Description ---- */ -}}
+{{- $description := "" -}}
+{{- with .Description -}}
+  {{- $description = . -}}
+{{- else -}}
+  {{- if .IsPage -}}
+    {{- $description = .Summary | default site.Params.description -}}
+  {{- else -}}
+    {{- $count := len (cond .IsHome (partial "flatpaper/posts" .) .RegularPages) -}}
+    {{- $label := cond (gt (len $parts) 0) (index $parts 0) $siteTitle -}}
+    {{- $titles := slice -}}
+    {{- range first 3 (cond .IsHome (partial "flatpaper/posts" .) .RegularPages) -}}
+      {{- $titles = $titles | append .Title -}}
+    {{- end -}}
+    {{- if eq $lang "en" -}}
+      {{- $n := printf "%d post%s" $count (cond (eq $count 1) "" "s") -}}
+      {{- $description = cond (gt (len $titles) 0)
+          (printf "%s includes %s, including %s." $label $n (delimit $titles ", "))
+          (printf "%s includes %s." $label $n) -}}
+    {{- else -}}
+      {{- $n := printf "%d 篇文章" $count -}}
+      {{- $description = cond (gt (len $titles) 0)
+          (printf "%s收录 %s，包括%s。" $label $n (delimit $titles "、"))
+          (printf "%s收录 %s。" $label $n) -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- $description = $description | plainify | htmlUnescape | replaceRE `\s+` " " | strings.TrimSpace -}}
+{{- if gt (len $description) 180 -}}
+  {{- $description = printf "%s..." (replaceRE `[，。；、,.!?;:\s]+$` "" (substr $description 0 180)) -}}
+{{- end -}}
+
+{{- /* ---- Social image: first cover-ish front-matter field ---- */ -}}
+{{- $ogImage := "" -}}
+{{- range slice "cover" "thumbnail" "image" "banner" -}}
+  {{- with $raw := index $.Params . -}}
+    {{- if and (not $ogImage) (eq (printf "%T" $raw) "string") -}}
+      {{- $ogImage = partial "flatpaper/url" (dict "url" $raw "kind" "image") -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- $ogImageAbs := cond (ne $ogImage "") (absURL $ogImage) "" -}}
+
+<title>{{ $fullTitle }}</title>
+<meta name="description" content="{{ $description }}">
+<meta property="og:title" content="{{ $fullTitle }}">
+<meta property="og:description" content="{{ $description }}">
+<meta property="og:type" content="{{ cond .IsPage "article" "website" }}">
+<meta property="og:url" content="{{ .Permalink }}">
+<meta property="og:site_name" content="{{ $siteTitle }}">
+<meta property="og:locale" content="{{ $lang }}">
+{{- with $ogImageAbs }}
+<meta property="og:image" content="{{ . }}">
+{{- end }}
+<meta name="twitter:card" content="{{ cond (ne $ogImageAbs "") "summary_large_image" "summary" }}">
+<meta name="twitter:title" content="{{ $fullTitle }}">
+<meta name="twitter:description" content="{{ $description }}">
+{{- with $ogImageAbs }}
+<meta name="twitter:image" content="{{ . }}">
+{{- end }}
+<link rel="canonical" href="{{ .Permalink }}">
+{{- with .OutputFormats.Get "rss" }}
+<link rel="alternate" type="application/rss+xml" href="{{ .RelPermalink }}" title="{{ $siteTitle }}">
+{{- end }}
+{{- with site.Params.favicon }}
+  {{- $href := partial "flatpaper/url" (dict "url" . "kind" "image") -}}
+  {{- $ext := lower (path.Ext (index (split $href "?") 0)) -}}
+  {{- $mime := index (dict ".svg" "image/svg+xml" ".png" "image/png" ".ico" "image/x-icon") $ext -}}
+  {{- if $href }}
+<link rel="icon" href="{{ $href }}"{{ with $mime }} type="{{ . }}"{{ end }}>
+  {{- end }}
+{{- end }}
+
+{{- /* ---- Structured data ---- */ -}}
+{{- $jsonLd := dict
+  "@context" "https://schema.org"
+  "@type" (cond .IsPage "BlogPosting" (cond .IsHome "Blog" "CollectionPage"))
+  "headline" (cond .IsPage .Title $fullTitle)
+  "name" $fullTitle
+  "description" $description
+  "url" .Permalink
+  "inLanguage" $lang
+  "isPartOf" (dict "@type" "WebSite" "name" $siteTitle "url" (absURL "/")) -}}
+{{- with $ogImageAbs }}{{ $jsonLd = merge $jsonLd (dict "image" (slice .)) }}{{ end -}}
+{{- if .IsPage -}}
+  {{- $jsonLd = merge $jsonLd (dict
+      "mainEntityOfPage" .Permalink
+      "datePublished" (.Date.Format "2006-01-02T15:04:05Z07:00")
+      "dateModified" ((.Lastmod | default .Date).Format "2006-01-02T15:04:05Z07:00")
+      "author" (dict "@type" "Person" "name" (site.Params.author | default $siteTitle))
+      "publisher" (dict "@type" "Organization" "name" $siteTitle)) -}}
+  {{- with .Params.tags }}{{ $jsonLd = merge $jsonLd (dict "keywords" (delimit . ", ")) }}{{ end -}}
+{{- else -}}
+  {{- $jsonLd = merge $jsonLd (dict "about" (cond (gt (len $parts) 0) (index $parts 0) $siteTitle)) -}}
+{{- end }}
+<script type="application/ld+json">{{ jsonify $jsonLd | safeJS }}</script>
+
+{{- /* Restore accent color and dark mode before first paint, so the page never
+       flashes the default theme. */}}
+<script>
+  (function () {
+    var accents = { orange: 1, purple: 1, sakura: 1, blue: 1, pink: 1, green: 1, black: 1 };
+    var match = document.cookie.match(/(?:^|;\s*)flatpaper-accent=([^;]+)/);
+    var accent = {{ $accent }};
+    if (match) {
+      try { accent = decodeURIComponent(match[1]); } catch (e) {}
+    }
+    if (!accents[accent]) accent = {{ $accent }};
+    document.documentElement.setAttribute('data-accent', accent);
+    try {
+      if (localStorage.getItem('flatpaper-mode') === 'dark') {
+        document.documentElement.classList.add('dark-mode');
+      }
+    } catch (e) {}
+  })();
+</script>
+{{ partial "flatpaper/styles" . }}
+{{ partial "flatpaper/google-fonts" . }}

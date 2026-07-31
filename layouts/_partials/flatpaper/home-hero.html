@@ -1,0 +1,179 @@
+{{- /*
+  Full-screen home opener: profile block, scrapbook background and draggable
+  stickers. main.js handles the dragging, the random background pick and the
+  scroll affordance.
+*/ -}}
+{{- $hero := site.Params.home_hero | default dict -}}
+{{- $profile := site.Params.profile | default dict -}}
+{{- $title := $hero.title | default site.Title | default site.Params.author | default "FlatPaper" -}}
+{{- $subtitle := $hero.subtitle | default $profile.role | default "" -}}
+{{- $bio := $hero.bio | default $profile.bio | default (partial "flatpaper/t" (slice "profile.default_bio")) -}}
+{{- $avatar := $hero.avatar | default $profile.avatar -}}
+{{- $avatarShape := $hero.avatar_shape | default $profile.avatar_shape | default "square" -}}
+
+{{- /* Stickers */ -}}
+{{- $stickers := $hero.stickers -}}
+{{- $stickerCfg := cond (and (reflect.IsMap $stickers) (not (reflect.IsSlice $stickers))) $stickers dict -}}
+{{- $stickersEnabled := and (ne $stickers false) (ne $stickerCfg.enable false) -}}
+{{- $draggable := ne $stickerCfg.draggable false -}}
+{{- $noteText := $stickerCfg.note_text | default $stickerCfg.note | default $hero.note | default (partial "flatpaper/t" (slice "home_hero.note")) -}}
+
+{{- /* Background image(s). A list is shuffled client-side on each load. */ -}}
+{{- $rawImages := $hero.image -}}
+{{- if and $rawImages (not (reflect.IsSlice $rawImages)) }}{{ $rawImages = slice $rawImages }}{{ end -}}
+{{- $images := slice -}}
+{{- range ($rawImages | default slice) -}}
+  {{- $value := cond (reflect.IsMap .) (.image | default .src | default .url | default .path | default "") . -}}
+  {{- $url := partial "flatpaper/url" (dict "url" $value "kind" "image") -}}
+  {{- if $url }}{{ $images = $images | append $url }}{{ end -}}
+{{- end -}}
+{{- $image := cond (gt (len $images) 0) (index $images 0) "" -}}
+{{- $mobileImage := and $image (ne $hero.mobile_image false) -}}
+
+{{- /* Overlay opacities: [top, bottom], each clamped to 0-1. */ -}}
+{{- $overlayRaw := $hero.image_overlay -}}
+{{- $top := 0.2 -}}
+{{- $bottom := 0.2 -}}
+{{- if reflect.IsSlice $overlayRaw -}}
+  {{- if gt (len $overlayRaw) 0 }}{{ $top = index $overlayRaw 0 }}{{ $bottom = $top }}{{ end -}}
+  {{- if gt (len $overlayRaw) 1 }}{{ $bottom = index $overlayRaw 1 }}{{ end -}}
+{{- else if reflect.IsMap $overlayRaw -}}
+  {{- $top = $overlayRaw.top | default $overlayRaw.start | default $top -}}
+  {{- $bottom = $overlayRaw.bottom | default $overlayRaw.end | default $bottom -}}
+{{- else if ne $overlayRaw nil -}}
+  {{- $parts := split (printf "%v" $overlayRaw) " " -}}
+  {{- $top = index $parts 0 }}{{ $bottom = cond (gt (len $parts) 1) (index $parts 1) $top -}}
+{{- end -}}
+{{- $top = math.Max 0 (math.Min 1 (float ($top | default 0.2))) -}}
+{{- $bottom = math.Max 0 (math.Min 1 (float ($bottom | default 0.2))) -}}
+
+{{- /* Sticker CTA at the bottom of the hero. */ -}}
+{{- $enterLabel := partial "flatpaper/t" (slice "home_hero.enter") -}}
+{{- $ctaText := $hero.cta_text | default $enterLabel -}}
+{{- $ctaHref := partial "flatpaper/url" (dict "url" ($hero.cta_link | default "#flatpaper-home-content")) -}}
+{{- $ctaBackground := trim (printf "%v" ($hero.cta_background | default "01")) " " -}}
+{{- $ctaBgImages := slice -}}
+{{- if eq (lower $ctaBackground) "random" -}}
+  {{- range seq 1 9 -}}
+    {{- $ctaBgImages = $ctaBgImages | append (partial "flatpaper/url" (dict "url" (printf "/images/home/cta/webp/cta-bg-%02d.webp" .) "kind" "image")) -}}
+  {{- end -}}
+{{- end -}}
+{{- $ctaBg := "" -}}
+{{- if $ctaBgImages -}}
+  {{- $ctaBg = index $ctaBgImages 0 -}}
+{{- else if findRE `^0?[1-9]$` $ctaBackground 1 -}}
+  {{- $ctaBg = partial "flatpaper/url" (dict "url" (printf "/images/home/cta/webp/cta-bg-%02d.webp" (int $ctaBackground)) "kind" "image") -}}
+{{- else -}}
+  {{- $ctaBg = partial "flatpaper/url" (dict "url" $ctaBackground "kind" "image") -}}
+{{- end -}}
+
+{{- /* Custom image stickers, capped at five. */ -}}
+{{- $customRaw := $stickerCfg.items | default $stickerCfg.images | default slice -}}
+{{- $custom := slice -}}
+{{- range $i, $raw := first 5 $customRaw -}}
+  {{- $entry := cond (reflect.IsMap $raw) $raw (dict "image" $raw) -}}
+  {{- $rawImage := trim (printf "%v" ($entry.image | default $entry.src | default $entry.sticker | default "")) " " -}}
+  {{- $img := cond (ne $rawImage "") (partial "flatpaper/url" (dict "url" $rawImage "kind" "image")) "" -}}
+  {{- if $img -}}
+    {{- $rawHref := trim (printf "%v" ($entry.link | default $entry.href | default "")) " " -}}
+    {{- $label := $entry.alt | default $entry.text | default $entry.label | default $entry.name | default $entry.title | default (partial "flatpaper/t" (slice "home_hero.sticker_image")) -}}
+    {{- $size := "" -}}
+    {{- with $entry.size -}}
+      {{- $n := int . -}}
+      {{- if lt $n 48 }}{{ $n = 48 }}{{ end }}{{ if gt $n 180 }}{{ $n = 180 }}{{ end -}}
+      {{- $size = printf "--sticker-size: %dpx;" $n -}}
+    {{- end -}}
+    {{- $custom = $custom | append (dict
+        "index" $i "image" $img "label" $label
+        "title" ($entry.title | default $label)
+        "href" (cond (ne $rawHref "") (partial "flatpaper/url" (dict "url" $rawHref)) "")
+        "external" (ne (findRE `^(?:https?:)?//` $rawHref 1) nil)
+        "style" $size) -}}
+  {{- end -}}
+{{- end -}}
+{{- $hasLinkedStickers := false -}}
+{{- range $custom }}{{ if .href }}{{ $hasLinkedStickers = true }}{{ end }}{{ end -}}
+
+<section
+  class="home-hero{{ if $image }} home-hero--image{{ end }}{{ if $mobileImage }} home-hero--mobile-image{{ end }}{{ if $draggable }} has-draggable-stickers{{ end }}"
+  aria-label="{{ partial "flatpaper/t" (slice "home_hero.label") }}"
+  {{- if $image }}
+  style="--hero-bg-image: url(&quot;{{ $image }}&quot;); --hero-image-overlay-top: rgba(42, 33, 22, {{ $top }}); --hero-image-overlay-bottom: rgba(42, 33, 22, {{ $bottom }});"
+  {{- end }}
+  {{- if gt (len $images) 1 }} data-hero-images="{{ jsonify $images }}"{{ end }}
+>
+  <div class="home-hero__grain" aria-hidden="true"></div>
+  <div class="home-hero__tools" aria-label="{{ partial "flatpaper/t" (slice "home_hero.tools") }}">
+    {{- if and $stickersEnabled $draggable }}
+      {{- $shuffle := partial "flatpaper/t" (slice "home_hero.shuffle_stickers") }}
+    <button class="icon-button home-hero__tool js-hero-shuffle" type="button" aria-label="{{ $shuffle }}" title="{{ $shuffle }}">
+      {{ partial "flatpaper/icon" "shuffle" }}
+    </button>
+    {{- end }}
+    {{- $toggle := partial "flatpaper/t" (slice "colors.toggle_color_mode") }}
+    <button class="theme-toggle home-hero__tool" type="button" aria-label="{{ $toggle }}" title="{{ $toggle }}">
+      <span class="theme-icon theme-icon--sun">{{ partial "flatpaper/icon" "sun" }}</span>
+      <span class="theme-icon theme-icon--moon">{{ partial "flatpaper/icon" "moon" }}</span>
+    </button>
+  </div>
+
+  {{- if $stickersEnabled }}
+  <div class="home-hero__stickers"{{ if not $hasLinkedStickers }} aria-hidden="true"{{ end }}>
+    <button type="button" class="hero-sticker hero-sticker--note" data-hero-sticker="builtin-note" aria-hidden="true" tabindex="-1">
+      {{- with $noteText }}<span>{{ . }}</span>{{ end -}}
+    </button>
+    {{- range $custom }}
+      {{- if .href }}
+    <a class="hero-sticker hero-sticker--custom hero-sticker--custom-{{ .index }}" href="{{ .href }}" data-hero-sticker="custom-{{ .index }}" aria-label="{{ .label }}" draggable="false"{{ with .title }} title="{{ . }}"{{ end }}{{ with .style }} style="{{ . | safeCSS }}"{{ end }}{{ if .external }} target="_blank" rel="noopener"{{ end }}><img src="{{ .image }}" alt="" loading="lazy" decoding="async" draggable="false" referrerpolicy="no-referrer" aria-hidden="true"></a>
+      {{- else }}
+    <button type="button" class="hero-sticker hero-sticker--custom hero-sticker--custom-{{ .index }}" data-hero-sticker="custom-{{ .index }}" aria-hidden="true" tabindex="-1"{{ with .style }} style="{{ . | safeCSS }}"{{ end }}><img src="{{ .image }}" alt="" loading="lazy" decoding="async" draggable="false" referrerpolicy="no-referrer"></button>
+      {{- end }}
+    {{- end }}
+  </div>
+  {{- end }}
+
+  <div class="home-hero__content">
+    <div class="home-hero__profile">
+      {{- with $avatar }}
+      <div class="avatar avatar--image{{ if eq $avatarShape "circle" }} avatar--circle{{ end }} home-hero__avatar">
+        <img src="{{ partial "flatpaper/url" (dict "url" . "kind" "image") }}" alt="{{ site.Params.author | default $title }}" loading="eager" referrerpolicy="no-referrer">
+      </div>
+      {{- else }}
+      <div class="avatar home-hero__avatar" aria-hidden="true">
+        <span></span><i></i><em></em><b></b>
+      </div>
+      {{- end }}
+      <p class="home-hero__eyebrow"><span class="green-dot"></span>{{ $subtitle | default (partial "flatpaper/t" (slice "home_hero.default_subtitle")) }}</p>
+      <h1>{{ $title }}</h1>
+      <p class="home-hero__bio">{{ $bio }}</p>
+      {{- with $hero.hero_links }}
+      <nav class="home-hero__nav" aria-label="{{ partial "flatpaper/t" (slice "home_hero.nav_links") }}">
+        {{- range . }}
+          {{- $alt := .alt | default .name }}
+        <a href="{{ partial "flatpaper/url" (dict "url" .link) }}" class="home-hero__nav-link" title="{{ $alt }}" aria-label="{{ $alt }}"{{ if findRE `^(?:https?:)?//` (printf "%v" .link) 1 }} target="_blank" rel="noopener"{{ end }}>
+          <span>{{ .name }}</span>
+        </a>
+        {{- end }}
+      </nav>
+      {{- else }}
+      <div class="home-hero__divider" aria-hidden="true">
+        <svg xmlns="http://www.w3.org/2000/svg" width="56" height="12" viewBox="0 0 56 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 6c3.5-3.5 6.5-3.5 10 0s6.5 3.5 10 0 6.5-3.5 10 0 6.5 3.5 10 0 6.5-3.5 10 0" />
+        </svg>
+      </div>
+      {{- end }}
+      {{ partial "flatpaper/socials" (dict "class" "home-hero__links" "label" (partial "flatpaper/t" (slice "home_hero.profile_links"))) }}
+    </div>
+  </div>
+  <a
+    class="home-hero__arrow"
+    href="{{ $ctaHref }}"
+    data-hero-scroll
+    {{- if gt (len $ctaBgImages) 1 }} data-hero-cta-backgrounds="{{ jsonify $ctaBgImages }}"{{ end }}
+    style="--hero-cta-bg: url(&quot;{{ $ctaBg }}&quot;);"
+    aria-label="{{ $ctaText }}"
+    title="{{ $ctaText }}"
+  >
+    <span class="home-hero__arrow-text">{{ $ctaText }}</span>
+  </a>
+</section>

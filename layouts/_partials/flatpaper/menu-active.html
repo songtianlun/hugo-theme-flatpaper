@@ -1,0 +1,22 @@
+{{- /*
+  Whether a menu entry points at the page currently being rendered.
+
+  Hugo's IsMenuCurrent / HasMenuCurrent cover entries wired to a real page;
+  the path comparison additionally catches entries written as plain URLs
+  (`url = "/archives/"`), which is how most FlatPaper menus are configured.
+
+  Params: page, entry
+  Returns: bool
+*/ -}}
+{{- $page := .page -}}
+{{- $entry := .entry -}}
+{{- $active := or ($page.IsMenuCurrent "main" $entry) ($page.HasMenuCurrent "main" $entry) -}}
+{{- if not $active -}}
+  {{- $norm := `(?:^/+|/+$|/?index\.html$)` -}}
+  {{- $target := lower (replaceRE $norm "" (index (split ($entry.URL | default "") "?") 0)) -}}
+  {{- $current := lower (replaceRE $norm "" $page.RelPermalink) -}}
+  {{- if and (ne $target "") (not (hasPrefix $target "#")) (not (findRE `^(?:[a-zA-Z][a-zA-Z0-9+.\-]*:|//)` $target 1)) -}}
+    {{- $active = or (eq $current $target) (hasPrefix $current (printf "%s/" $target)) -}}
+  {{- end -}}
+{{- end -}}
+{{- return $active -}}

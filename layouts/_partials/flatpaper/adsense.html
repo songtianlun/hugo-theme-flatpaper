@@ -1,0 +1,25 @@
+{{- /*
+  Google AdSense loader.
+
+  Renders nothing unless the publisher ID matches the `ca-pub-<digits>` shape —
+  it is interpolated into the script src, so anything outside that charset
+  would be a markup-injection risk.
+*/ -}}
+{{- $ads := site.Params.adsense | default dict -}}
+{{- if and $ads.enable $ads.client -}}
+  {{- $client := trim (printf "%v" $ads.client) " " -}}
+  {{- if findRE `^ca-pub-\d{10,20}$` $client 1 -}}
+    {{- $src := partial "flatpaper/safe-url" (dict "url" (printf "https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=%s" $client)) -}}
+    {{- if ne $src "#" -}}
+      {{- /* Verification meta. Defaults to the publisher ID so sites in review
+             get attributed without extra config; `account = false` opts out. */ -}}
+      {{- $account := $ads.account -}}
+      {{- if or (eq $account nil) (eq $account true) }}{{ $account = $client }}{{ end -}}
+      {{- $accountStr := cond (eq $account false) "" (trim (printf "%v" $account) " ") }}
+<script async src="{{ $src }}" crossorigin="anonymous"></script>
+      {{- if findRE `^ca-pub-\d{10,20}$` $accountStr 1 }}
+<meta name="google-adsense-account" content="{{ $accountStr }}">
+      {{- end }}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}

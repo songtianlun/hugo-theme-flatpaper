@@ -1,0 +1,52 @@
+{{- /*
+  "Related posts" card.
+
+  Scored the same way upstream does it: three points per shared category, two
+  per shared tag, ties broken by recency. Posts with no overlap are dropped, so
+  the section disappears rather than padding itself with unrelated articles.
+
+  Params: page, posts
+*/ -}}
+{{- $count := int (site.Params.related_posts | default 3) -}}
+{{- if gt $count 0 -}}
+  {{- $page := .page -}}
+  {{- $cats := $page.Params.categories | default slice -}}
+  {{- $tags := $page.Params.tags | default slice -}}
+  {{- $ranked := slice -}}
+  {{- range .posts -}}
+    {{- if ne .RelPermalink $page.RelPermalink -}}
+      {{- $score := add
+          (mul 3 (len (intersect $cats (.Params.categories | default slice))))
+          (mul 2 (len (intersect $tags (.Params.tags | default slice)))) -}}
+      {{- if gt $score 0 -}}
+        {{- /* One sortable number: score dominates, publish time breaks ties. */ -}}
+        {{- $ranked = $ranked | append (dict "page" . "rank" (add (mul $score 100000000000) .Date.Unix)) -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+  {{- $related := first $count (sort $ranked "rank" "desc") -}}
+  {{- if $related }}
+<section class="related-paper">
+  <header class="related-paper__head">
+    <h2>{{ partial "flatpaper/icon" "link" }}{{ partial "flatpaper/t" (slice "post.related_posts") }}</h2>
+    <a class="related-paper__more" href="{{ relURL "archives/" }}">
+      <span>{{ partial "flatpaper/t" (slice "post.view_more") }}</span>
+      {{ partial "flatpaper/icon" "arrow-right" }}
+    </a>
+  </header>
+  <div class="related-paper__grid">
+    {{- range $index, $item := $related }}
+    <a class="related-card" href="{{ $item.page.RelPermalink }}">
+      <span class="related-card__thumb">
+        {{ partial "flatpaper/thumbnail" (dict "page" $item.page "index" $index) }}
+      </span>
+      <span class="related-card__body">
+        <strong class="related-card__title">{{ $item.page.Title }}</strong>
+        <em class="related-card__date">{{ $item.page.Date.Format "2006-01-02" }}</em>
+      </span>
+    </a>
+    {{- end }}
+  </div>
+</section>
+  {{- end }}
+{{- end -}}
